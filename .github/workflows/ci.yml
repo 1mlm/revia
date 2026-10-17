@@ -1,0 +1,58 @@
+# CI/CD: on every push and pull request, typecheck + unit tests + build.
+# On a push to main, if all of that passes, deploy to the host automatically (no manual step).
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npx vitest run --reporter=verbose --reporter=junit --outputFile=test-results.xml
+      - name: Test report
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Unit tests
+          path: test-results.xml
+          reporter: java-junit
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  deploy:
+    name: Deploy to production
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger deploy on Render
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+      - name: Wait until the new version answers
+        run: |
+          for i in $(seq 1 40); do
+            sleep 15
+            body=$(curl -fsS "${{ vars.APP_URL }}/api/health" || true)
+            echo "$body"
+            if echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA::7}\""; then echo "Deployed ${GITHUB_SHA::7}"; exit 0; fi
+          done
+          echo "The new version did not come up in time"; exit 1

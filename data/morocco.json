@@ -1,0 +1,46 @@
+{
+  "_note": "Real Moroccan geography: city centres, ONCF stations and lines (simplified network), and the REVIA pilot points. Coordinates are WGS84. Opening hours of pilot points are editable by admins.",
+  "regions": {
+    "TTA": "Tanger-Tétouan-Al Hoceïma", "OR": "Oriental", "FM": "Fès-Meknès", "RSK": "Rabat-Salé-Kénitra",
+    "BMK": "Béni Mellal-Khénifra", "CS": "Casablanca-Settat", "MS": "Marrakech-Safi", "DT": "Drâa-Tafilalet",
+    "SM": "Souss-Massa", "GON": "Guelmim-Oued Noun", "LSH": "Laâyoune-Sakia El Hamra", "DOD": "Dakhla-Oued Ed-Dahab"
+  },
+  "cities": [
+    ["tangier", "Tangier", "TTA", 35.7595, -5.8340], ["tetouan", "Tétouan", "TTA", 35.5889, -5.3626], ["ksar-el-kebir", "Ksar El Kébir", "TTA", 35.0017, -5.9033],
+    ["al-hoceima", "Al Hoceïma", "TTA", 35.2517, -3.9372], ["larache", "Larache", "TTA", 35.1932, -6.1557],
+    ["kenitra", "Kénitra", "RSK", 34.2610, -6.5802], ["rabat", "Rabat", "RSK", 34.0209, -6.8416], ["sale", "Salé", "RSK", 34.0531, -6.7985], ["sidi-kacem", "Sidi Kacem", "RSK", 34.2260, -5.7070],
+    ["casablanca", "Casablanca", "CS", 33.5731, -7.5898], ["mohammedia", "Mohammedia", "CS", 33.6861, -7.3829], ["settat", "Settat", "CS", 33.0010, -7.6166], ["el-jadida", "El Jadida", "CS", 33.2316, -8.5007], ["nouaceur", "Nouaceur", "CS", 33.3670, -7.5880],
+    ["meknes", "Meknès", "FM", 33.8935, -5.5473], ["fes", "Fès", "FM", 34.0181, -5.0078], ["ifrane", "Ifrane", "FM", 33.5228, -5.1106], ["taza", "Taza", "FM", 34.2100, -4.0100],
+    ["oujda", "Oujda", "OR", 34.6814, -1.9086], ["nador", "Nador", "OR", 35.1681, -2.9335],
+    ["marrakech", "Marrakech", "MS", 31.6295, -7.9811], ["essaouira", "Essaouira", "MS", 31.5085, -9.7595], ["safi", "Safi", "MS", 32.2994, -9.2372],
+    ["beni-mellal", "Béni Mellal", "BMK", 32.3373, -6.3498], ["ouarzazate", "Ouarzazate", "DT", 30.9335, -6.9370], ["errachidia", "Errachidia", "DT", 31.9314, -4.4247],
+    ["agadir", "Agadir", "SM", 30.4278, -9.5981], ["guelmim", "Guelmim", "GON", 28.9870, -10.0574], ["laayoune", "Laâyoune", "LSH", 27.1253, -13.1625], ["dakhla", "Dakhla", "DOD", 23.6848, -15.9580]
+  ],
+  "stations": [
+    ["tanger-ville", "Tanger Ville", "tangier", 35.7676, -5.7995], ["ksar-el-kebir", "Ksar El Kébir", "ksar-el-kebir", 35.0017, -5.9033],
+    ["kenitra", "Kénitra", "kenitra", 34.2580, -6.5880], ["sale-ville", "Salé Ville", "sale", 34.0442, -6.8022],
+    ["rabat-ville", "Rabat Ville", "rabat", 34.0153, -6.8356], ["rabat-agdal", "Rabat Agdal", "rabat", 33.9989, -6.8555],
+    ["mohammedia", "Mohammedia", "mohammedia", 33.6870, -7.3895], ["casa-voyageurs", "Casa Voyageurs", "casablanca", 33.5895, -7.5905], ["casa-port", "Casa Port", "casablanca", 33.5995, -7.6107],
+    ["aeroport-mohammed-v", "Aéroport Mohammed V", "nouaceur", 33.3700, -7.5867], ["settat", "Settat", "settat", 33.0023, -7.6197],
+    ["el-jadida", "El Jadida", "el-jadida", 33.2384, -8.4897], ["marrakech", "Marrakech", "marrakech", 31.6301, -8.0157],
+    ["sidi-kacem", "Sidi Kacem", "sidi-kacem", 34.2263, -5.7079], ["meknes", "Meknès", "meknes", 33.8936, -5.5475],
+    ["fes", "Fès", "fes", 34.0465, -4.9975], ["taza", "Taza", "taza", 34.2228, -4.0040], ["oujda", "Oujda", "oujda", 34.6866, -1.9115]
+  ],
+  "rail": [
+    ["tanger-ville", "kenitra", "Al Boraq"], ["kenitra", "rabat-agdal", "Al Boraq"], ["rabat-agdal", "casa-voyageurs", "Al Boraq"],
+    ["tanger-ville", "ksar-el-kebir", "Conventional"], ["ksar-el-kebir", "kenitra", "Conventional"],
+    ["kenitra", "sale-ville", "Conventional"], ["sale-ville", "rabat-ville", "Conventional"], ["rabat-ville", "rabat-agdal", "Conventional"],
+    ["rabat-agdal", "mohammedia", "Conventional"], ["mohammedia", "casa-voyageurs", "Conventional"], ["casa-voyageurs", "casa-port", "Conventional"],
+    ["casa-voyageurs", "aeroport-mohammed-v", "Conventional"], ["casa-voyageurs", "settat", "Conventional"], ["settat", "marrakech", "Conventional"],
+    ["casa-voyageurs", "el-jadida", "Conventional"],
+    ["kenitra", "sidi-kacem", "Conventional"], ["sidi-kacem", "meknes", "Conventional"], ["meknes", "fes", "Conventional"], ["fes", "taza", "Conventional"], ["taza", "oujda", "Conventional"]
+  ],
+  "points": [
+    { "id": "aui", "name": "AUI Campus Security", "type": "Campus security · pilot", "city": "ifrane", "station": null, "lat": 33.5401, "lon": -5.1076, "is247": true, "open": "00:00", "close": "24:00", "venue": "Al Akhawayn University" },
+    { "id": "tng", "name": "Gare Tanger Ville", "type": "Station desk", "city": "tangier", "station": "tanger-ville", "lat": 35.7676, "lon": -5.7995, "is247": false, "open": "06:00", "close": "23:00", "venue": "ONCF" },
+    { "id": "rba", "name": "Gare Rabat Agdal", "type": "Station desk", "city": "rabat", "station": "rabat-agdal", "lat": 33.9989, "lon": -6.8555, "is247": false, "open": "06:00", "close": "23:00", "venue": "ONCF" },
+    { "id": "ken", "name": "Gare Kénitra", "type": "Station desk", "city": "kenitra", "station": "kenitra", "lat": 34.2580, "lon": -6.5880, "is247": false, "open": "06:00", "close": "22:00", "venue": "ONCF" },
+    { "id": "cas", "name": "Gare Casa Voyageurs", "type": "Station desk", "city": "casablanca", "station": "casa-voyageurs", "lat": 33.5895, "lon": -7.5905, "is247": false, "open": "05:00", "close": "23:00", "venue": "ONCF" },
+    { "id": "mrk", "name": "Gare Marrakech", "type": "Station desk", "city": "marrakech", "station": "marrakech", "lat": 31.6301, "lon": -8.0157, "is247": false, "open": "06:00", "close": "23:00", "venue": "ONCF" }
+  ]
+}

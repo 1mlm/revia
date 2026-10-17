@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.local
+data/*.db*
+storage/*
+!storage/.gitkeep
+next-env.d.ts
+*.tsbuildinfo
+evals/results/
+test-results.xml
+storage-test*/
+data/test*.db*
+data/kpi.db*

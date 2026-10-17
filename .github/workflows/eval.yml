@@ -1,0 +1,31 @@
+# Eval PROVE-01: runs the agent's "unlock only for the real owner" decision 5 times with the real AI provider,
+# writes the result to the run summary and posts it to the monitoring board.
+name: Eval (5 runs)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'   # every Monday 06:17 UTC
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run eval PROVE-01 × 5
+        run: npm run eval
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+          METRICS_URL: ${{ vars.APP_URL }}
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/
