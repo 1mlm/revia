@@ -3,6 +3,8 @@
 **App:** https://*(service)*.onrender.com. It may take up to a minute to wake up on the first visit.
 **Status board:** https://*(service)*.onrender.com/status. Public, no login.
 
+**Please use test items only.** This demo runs on a free AI tier, whose inputs the provider may review. Each account can use the AI 40 times a day. After that, or when the free tier is busy, the app asks you to fill the details by hand and keeps working.
+
 ## Test accounts
 These accounts were created on the hosted app through the normal sign-up page. They are not in the code.
 

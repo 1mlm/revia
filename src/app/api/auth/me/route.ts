@@ -9,7 +9,7 @@ import { reference } from '@/lib/geo';
 export const GET = route(async () => {
   const u = await currentUser();
   const ai = aiStatus();
-  return json({ user: u ? publicUser(u) : null, ai: { configured: ai.configured, provider: ai.configured ? ai.provider : null } });
+  return json({ user: u ? publicUser(u) : null, ai: { configured: ai.configured, provider: ai.configured ? ai.provider : null }, demo: process.env.DEMO_MODE === '1' });
 });
 /** update own profile (home city is used for "My city" reports and transfer quotes) */
 export const PATCH = route(async (req: Request) => {

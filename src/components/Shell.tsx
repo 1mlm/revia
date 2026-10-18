@@ -6,7 +6,7 @@ import { api } from './api';
 
 export type Me = { id: string; username: string; name: string; role: 'MEMBER' | 'STAFF' | 'VENUE' | 'ADMIN'; pointId: string | null; venueName: string | null; homeCityId: string | null; karma: number; flagged: boolean };
 type Toast = { id: number; title: string; body?: string; err?: boolean };
-type Ctx = { me: Me | null; ai: { configured: boolean; provider: string | null }; loading: boolean; refresh: () => Promise<void>; toast: (title: string, body?: string, err?: boolean) => void };
+type Ctx = { me: Me | null; demo: boolean; ai: { configured: boolean; provider: string | null }; loading: boolean; refresh: () => Promise<void>; toast: (title: string, body?: string, err?: boolean) => void };
 const C = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(C);
 
@@ -29,11 +29,11 @@ const PUBLIC = ['/', '/login', '/register', '/legal', '/status'];
 export default function Shell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [ai, setAi] = useState({ configured: true, provider: null as string | null });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true), [demo, setDemo] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const path = usePathname(), router = useRouter();
   const refresh = useCallback(async () => {
-    try { const r = await api('/api/auth/me'); setMe(r.user); setAi(r.ai); } catch { setMe(null); } finally { setLoading(false); }
+    try { const r = await api('/api/auth/me'); setMe(r.user); setAi(r.ai); setDemo(!!r.demo); } catch { setMe(null); } finally { setLoading(false); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => { if (!loading && !me && !PUBLIC.includes(path)) router.replace(`/login?next=${encodeURIComponent(path)}`); }, [loading, me, path, router]);
@@ -47,7 +47,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const nav = NAV.filter(n => (!n.roles || (me && n.roles.includes(me.role))) && (me || PUBLIC.includes(n.href)));
 
   return (
-    <C.Provider value={{ me, ai, loading, refresh, toast }}>
+    <C.Provider value={{ me, demo, ai, loading, refresh, toast }}>
       <div className="app">
         <nav className="side">
           <div className="brand"><i />REVIA</div>
@@ -57,7 +57,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="main">
           <header className="top"><div className="ttl">{title}</div><div className="right row">{me?.flagged && <span className="chip red">Account under review</span>}</div></header>
-          {me && !ai.configured && <div className="aibar">AI is not configured on this server. Add OPENAI_API_KEY or GEMINI_API_KEY to .env and restart. Photo analysis, voice notes and Prove it need it; manual intake still works.</div>}
+          {demo && <div className="aibar" style={{ background: 'var(--bluebg)', color: '#1D4ED8', borderColor: '#D3E1FD' }}>Demo version: use test items and test voice notes only. Do not upload real ID cards or other people’s belongings, because this demo uses a free AI tier whose inputs the provider may review.</div>}
+          {me && !ai.configured && <div className="aibar">AI is not configured on this server. Add GEMINI_API_KEY (free tier) or OPENAI_API_KEY and restart. Photo analysis, voice notes and Prove it need it; manual intake and manual loss reports still work.</div>}
           <main className="view">{loading && !PUBLIC.includes(path) ? <div className="row mut"><span className="spin dk" /> Loading…</div> : children}</main>
         </div>
       </div>

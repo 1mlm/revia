@@ -14,6 +14,40 @@ export interface Provider {
 }
 export class AiNotConfigured extends Error {}
 export class AiFailed extends Error {}
+/** The provider kept answering 429 (rate limit / quota) after our retries. */
+export class AiBusy extends Error { constructor(msg: string, public daily = false) { super(msg); } }
+
+/* ---------------- retries (free tiers rate-limit often) ---------------- */
+/** Delay before retry number `attempt` (0-based): the provider's own hint if it gave one, else exponential backoff with jitter. Capped at 20 s. */
+export function backoffMs(attempt: number, hintSec?: number | null, rand: () => number = Math.random) {
+  if (hintSec != null && Number.isFinite(hintSec) && hintSec >= 0) return Math.min(20_000, Math.ceil(hintSec * 1000) + 250);
+  return Math.min(20_000, Math.round(1000 * 2 ** attempt * (0.8 + 0.4 * rand())));
+}
+/** Reads a retry hint from a Retry-After header or a Gemini error body ("retryDelay": "37s"). */
+export function retryHintSec(retryAfter: string | null, body: string): number | null {
+  if (retryAfter && /^\d+(\.\d+)?$/.test(retryAfter.trim())) return Number(retryAfter);
+  const m = body.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/); return m ? Number(m[1]) : null;
+}
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** fetch with retries on 429 / 500 / 503 / network errors. Daily-quota 429s are not retried (they won't clear in seconds). */
+async function fetchRetry(url: string, init: RequestInit, label: string, timeoutMs = 90_000): Promise<Response> {
+  const max = Math.max(0, Number(process.env.AI_MAX_RETRIES ?? 3));
+  for (let attempt = 0; ; attempt++) {
+    let r: Response | null = null, netErr: unknown = null;
+    try { r = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) }); } catch (e) { netErr = e; }
+    if (r && r.ok) return r;
+    const body = r ? await r.text() : '';
+    const status = r?.status ?? 0;
+    const daily = status === 429 && /per ?day|PerDay|daily/i.test(body);
+    const retryable = !daily && (status === 429 || status === 500 || status === 503 || netErr != null);
+    if (!retryable || attempt >= max) {
+      if (status === 429) throw new AiBusy(`${label} 429${daily ? ' (daily quota)' : ''}: ${body.slice(0, 200)}`, daily);
+      if (netErr) throw new AiFailed(`${label} network error: ${(netErr as Error).message}`);
+      throw new AiFailed(`${label} ${status}: ${body.slice(0, 300)}`);
+    }
+    await sleep(backoffMs(attempt, r ? retryHintSec(r.headers.get('retry-after'), body) : null));
+  }
+}
 
 /* ---------------- OpenAI ---------------- */
 function openai(): Provider {
@@ -21,8 +55,7 @@ function openai(): Provider {
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   const H = { Authorization: `Bearer ${key}` };
   async function call(path: string, init: RequestInit) {
-    const r = await fetch(base + path, { ...init, headers: { ...H, ...(init.headers || {}) }, signal: AbortSignal.timeout(90_000) });
-    if (!r.ok) throw new AiFailed(`OpenAI ${path} ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    const r = await fetchRetry(base + path, { ...init, headers: { ...H, ...(init.headers || {}) } }, `OpenAI ${path}`);
     return r.json();
   }
   return {
@@ -57,7 +90,8 @@ function openai(): Provider {
 }
 
 /* ---------------- Google Gemini ---------------- */
-function toGemini(s: any): any {
+/** Converts a JSON Schema (as used for OpenAI strict mode) to Gemini's responseSchema format. */
+export function toGemini(s: any): any {
   if (!s || typeof s !== 'object') return s;
   const out: any = {};
   let t = s.type;
@@ -71,10 +105,9 @@ function toGemini(s: any): any {
 }
 function gemini(): Provider {
   const key = process.env.GEMINI_API_KEY!, base = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/$/, '');
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
   async function gen(body: unknown) {
-    const r = await fetch(`${base}/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
-    if (!r.ok) throw new AiFailed(`Gemini ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    const r = await fetchRetry(`${base}/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) }, `Gemini ${model}`);
     const j = await r.json();
     const txt = j.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('');
     if (!txt) throw new AiFailed('Gemini returned no content');
@@ -99,18 +132,28 @@ function gemini(): Provider {
     },
     async embed(text) {
       const em = process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001';
-      const r = await fetch(`${base}/v1beta/models/${em}:embedContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ content: { parts: [{ text: text.slice(0, 6000) }] } }), signal: AbortSignal.timeout(30_000) });
-      if (!r.ok) throw new AiFailed(`Gemini embed ${r.status}`);
+      const r = await fetchRetry(`${base}/v1beta/models/${em}:embedContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ content: { parts: [{ text: text.slice(0, 6000) }] } }) }, `Gemini embed`, 30_000);
       const j = await r.json(); return j.embedding?.values as number[];
     }
   };
 }
 
+/** Free-tier default; check Google AI Studio for the models your project can use and set GEMINI_MODEL. */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+/** Pure choice of provider from environment variables (unit-tested). */
+export function pickProvider(env: Record<string, string | undefined>): 'openai' | 'gemini' | null {
+  const pref = (env.AI_PROVIDER || '').trim().toLowerCase();
+  const hasO = !!env.OPENAI_API_KEY?.trim(), hasG = !!env.GEMINI_API_KEY?.trim();
+  if (pref === 'gemini' && hasG) return 'gemini';
+  if (pref === 'openai' && hasO) return 'openai';
+  if (hasG && !hasO) return 'gemini';
+  if (hasO) return 'openai';
+  return null;
+}
 export function provider(): Provider {
-  const pref = (process.env.AI_PROVIDER || '').toLowerCase();
-  const hasO = !!process.env.OPENAI_API_KEY, hasG = !!process.env.GEMINI_API_KEY;
-  if ((pref === 'gemini' && hasG) || (!hasO && hasG)) return gemini();
-  if (hasO) return openai();
-  throw new AiNotConfigured('No AI key configured. Add OPENAI_API_KEY or GEMINI_API_KEY to .env and restart.');
+  const p = pickProvider(process.env);
+  if (p === 'gemini') return gemini();
+  if (p === 'openai') return openai();
+  throw new AiNotConfigured('No AI key configured. Add GEMINI_API_KEY (free tier) or OPENAI_API_KEY to .env and restart.');
 }
 export const aiStatus = () => { try { const p = provider(); return { configured: true, provider: p.name, model: p.model }; } catch { return { configured: false as const } } };

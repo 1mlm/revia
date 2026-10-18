@@ -22,10 +22,12 @@ export function ruleCheck(text: string, sealed: string[]): { allowed: false; rea
 }
 
 /** Rules first, then the AI moderator (semantic) when configured. */
-export async function moderate(text: string, sealed: string[]) {
+export async function moderate(text: string, sealed: string[], useAi = true) {
   const blocked = ruleCheck(text, sealed);
   if (blocked) return blocked;
-  if (!aiStatus().configured) return { allowed: true, reason: '', layer: 'rules-only' };
-  const r = await moderateMessage(text, sealed);
-  return { allowed: r.allowed, reason: r.allowed ? '' : r.reason || 'This message breaks the chat rules.', layer: 'ai' };
+  if (!useAi || !aiStatus().configured) return { allowed: true, reason: '', layer: 'rules-only' };
+  try {
+    const r = await moderateMessage(text, sealed);
+    return { allowed: r.allowed, reason: r.allowed ? '' : r.reason || 'This message breaks the chat rules.', layer: 'ai' };
+  } catch { return { allowed: true, reason: '', layer: 'rules-only' }; } // AI busy: the rule layer already ran, chat keeps working
 }

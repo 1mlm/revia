@@ -275,6 +275,8 @@ export const requestMetrics = sqliteTable('request_metrics', {
   path: text('path').notNull(), // ids replaced by :id
   status: integer('status').notNull(),
   ms: integer('ms').notNull(),
+  /** true for expected "AI unavailable" answers (no key, free-tier busy, daily cap): not counted as errors */
+  excluded: integer('excluded', { mode: 'boolean' }).notNull().default(false),
 }, (t) => [index('req_at').on(t.at)]);
 
 /** Eval runs posted by the eval workflow: feeds the agent KPI (eval pass rate). */
@@ -289,3 +291,10 @@ export const evalRuns = sqliteTable('eval_runs', {
   commit: text('commit').notNull().default(''),
   at: integer('at').notNull(),
 }, (t) => [index('eval_batch').on(t.batchId)]);
+
+/** Counters stored in the database so they survive restarts: login attempts, code guesses, daily AI allowance. */
+export const counters = sqliteTable('counters', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: integer('reset_at').notNull(),
+});
