@@ -11,15 +11,25 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 - **Prove it:** a strong match (score of 0.80 or more) is unlocked only when the claimant describes the sealed details. The AI grader must match 2 of 2.
 - **Chat and handover:** masked, moderated chat, then a handover with a one-time code or QR that staff scan. Payment stays in escrow until that scan.
 
-| Member | Role |
-|---|---|
-| *(name)* | Platform, data & security (tech lead) |
-| *(name)* | AI engineer |
-| *(name)* | Matching agent & maps |
-| *(name)* | Handover, payments & trust |
-| *(name)* | Frontend, UX & quality |
+| Member | Name | Role |
+|---|---|---|
+| 1 | `<NAME 1>` | Platform, data & security (tech lead): hosting, database, pipeline |
+| 2 | `<NAME 2>` | AI engineer: Gemini setup, prompts, eval |
+| 3 | `<NAME 3>` | Matching agent & maps; monitoring board |
+| 4 | `<NAME 4>` | Handover, payments & trust; README and testing notes |
+| 5 | `<NAME 5>` | Frontend, UX & quality; **owns the Figma prototype** |
 
-**Links:** hosted app *(URL)* · status board *(URL)/status* · Figma prototype *(URL)* · pipeline *(GitHub Actions URL)*
+## Submission links
+
+| # | Link | Where it comes from |
+|---|---|---|
+| 1 | Figma prototype: `<FIGMA_URL>` | Figma → Share → "Anyone with the link can view" (Member 5) |
+| 2 | Public repository: `<REPO_URL>` | GitHub |
+| 3 | Hosted app: `<HOSTED_APP_URL>` | Render (`https://<service>.onrender.com`) |
+| 4 | Latest green pipeline run: `<CI_RUN_URL>` | Actions → CI/CD → latest run on `main` → "Unit tests" report (36 tests) |
+| 5 | 5-run eval result: `<EVAL_RUN_URL>` | Actions → Eval (5 runs) → run summary (table of 5 runs and the pass count) |
+| 6 | Monitoring board: `<HOSTED_APP_URL>/status` | public, no login needed |
+| 7 | Notes for testing | [docs/TESTING.md](docs/TESTING.md): test accounts, sample inputs, scenarios |
 
 ## Run it locally
 
@@ -53,6 +63,13 @@ How the app copes with a free tier:
 | Unit tests | `npm test` | 36 tests, each on one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key and the KPI exclusions | nothing |
 | Eval | `npm run eval` | **PROVE-01** run 5 times. Each run puts six claimants to the agent: the real owner in mixed English, in Darija only and in French (all must pass), plus an impostor, a guesser and someone who knows only 1 of the 2 details (all must fail). Prints `N / 5` and writes `evals/results/latest.md` | an AI key |
 
+```bash
+npm test                                   # 36 unit tests (also run in CI on every push)
+GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # PROVE-01 × 5
+```
+
+The eval prints one line per run, for example `run 3: FAIL  owner (Darija): fail (1/2) ✗ · …`, then `Result: N / 5 runs passed`. It also writes the same table to `evals/results/latest.md`. Report the number exactly as printed.
+
 A run of the eval passes only if all six of that run's decisions are correct. Calls are spaced by `EVAL_PAUSE_MS` (default 4.5 s) to stay under free-tier per-minute limits. A call that still fails marks that run as failed, with the reason, and the eval carries on, so the 5 runs are always reported. The eval reports a score and does not fail the build when the score is low. The score goes to the status board.
 
 ## The pipeline
@@ -80,6 +97,8 @@ The board is public at **`/status`**. It needs no login and shows aggregates onl
 
 `/api/health` returns the database and AI status and the deployed commit. You can point UptimeRobot or Better Stack at it.
 
+**Hosting:** Render free web service, with a Turso database. With `STORAGE_DRIVER=db`, photos (resized in the browser to ≤1600 px) and voice notes are stored in Turso too, so no extra storage account is needed. `STORAGE_DRIVER=s3` works with Cloudflare R2 or any S3-compatible bucket. Account and environment-variable checklists are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Project structure
 
 ```
@@ -101,6 +120,17 @@ docs/               DEPLOY.md (setup), TESTING.md (notes for graders)
 - ID cards, passports and bank cards are free, never shown, and routed to the authorities.
 - An item marked as stolen costs 0 MAD, pays the finder nothing and gets an anti-fraud flag. Three failed proofs flag the account.
 - A person must scan the owner's one-time code before any release. Live location is kept only during the 30-minute window.
+
+## Before submitting on Canvas
+
+- [ ] Team names filled in above, and Member 5's Figma link set to "Anyone with the link can view"
+- [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 36 passed
+- [ ] The eval was run on GitHub with the real Gemini key, and the score is copied **exactly as reported** (even if it is below 4 / 5)
+- [ ] `/status` shows both KPIs, and `/api/health` shows `"ok":true` and the latest commit
+- [ ] The 3 test accounts exist on the hosted app and are filled in [docs/TESTING.md](docs/TESTING.md) (passwords go in Canvas only, not in the repository)
+- [ ] No keys or passwords in the code: `git grep -nE "AIza[0-9A-Za-z_-]{30}|sk-[A-Za-z0-9_-]{20}|eyJhbGci"` returns nothing (Google keys, OpenAI keys, tokens such as Turso’s)
+- [ ] **Every link opened in a private / incognito window**: Figma, repository, hosted app, pipeline run, eval run, status board. If it asks you to log in there, the graders will hit the same wall.
+- [ ] The hosted app opened once shortly before grading (the free host sleeps when idle)
 
 ## What is still simulated
 

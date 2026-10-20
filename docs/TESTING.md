@@ -1,30 +1,46 @@
 # Notes for testing (paste into Canvas)
 
-**App:** https://*(service)*.onrender.com. It may take up to a minute to wake up on the first visit.
-**Status board:** https://*(service)*.onrender.com/status. Public, no login.
+**App:** `<HOSTED_APP_URL>`. On a free host the first visit can take about a minute while the app wakes up.
+**Status board:** `<HOSTED_APP_URL>/status`. Public, no login.
 
-**Please use test items only.** This demo runs on a free AI tier, whose inputs the provider may review. Each account can use the AI 40 times a day. After that, or when the free tier is busy, the app asks you to fill the details by hand and keeps working.
+**Please use test items only.** This demo runs on a free AI tier (Gemini), whose inputs the provider may use and review. Each account can use the AI 40 times a day. After that, or when the free tier is busy, the app asks you to fill in the details by hand and keeps working.
+
+## How accounts work (from the code)
+- There are **no pre-made accounts**: the database starts with reference data only. Every account is created on the **Create account** page (`/register`).
+- **Member:** the normal account. One member account can both report losses and log found items.
+- **Point staff:** choose "Point staff", enter the `STAFF_INVITE_CODE` set on the server and pick the REVIA Point. Staff see the items at their point, can read and edit the sealed details, check items in and release them with the owner's code.
+- **Admin:** needs `ADMIN_INVITE_CODE`. Admins handle disputes and flagged accounts. We do not hand out admin access for testing.
+- After 5 wrong passwords, a username is blocked for 15 minutes. After 5 wrong handover codes, the account is blocked from trying codes for 15 minutes.
 
 ## Test accounts
-These accounts were created on the hosted app through the normal sign-up page. They are not in the code.
+The team creates these on the hosted app before submitting. Put the passwords in Canvas only, never in the repository.
 
-| Role | Username | Password | Use it for |
+| # | Role | Username | Password | Set up as |
+|---|---|---|---|---|
+| 1 | Member: **owner** | `<owner-username>` | `<owner-password>` | home city **Ifrane** |
+| 2 | Member: **finder** | `<finder-username>` | `<finder-password>` | home city **Ifrane** |
+| 3 | **Point staff** at **AUI Campus Security** | `<staff-username>` | `<staff-password>` | point: AUI Campus Security |
+
+You can also create your own Member account. For the steps below, use two browsers, or one normal window and one private window.
+
+## Scenarios
+
+| # | Feature | Steps | Expected result |
 |---|---|---|---|
-| Member (owner) | *(fill in)* | *(fill in)* | report a loss, Prove it, chat, pay |
-| Member (finder) | *(fill in)* | *(fill in)* | log a found item |
-| Point staff (AUI Campus Security) | *(fill in)* | *(fill in)* | check items in, read sealed details, release with the code |
+| 1 | **Snap & Seal** | As the **finder**: *I found something* → **Upload a photo** of a small object with a visible mark (a sticker, an engraving, a scratch) → choose **AUI Campus Security** → **Seal and log this item** | Public fields appear (category, colour, brand), plus "2 sealed details" shown only as locks. The status is *Awaiting drop-off* and there is an item code like `RV-AUI-0001`. If the AI is busy, a manual form appears instead. |
+| 2 | Desk check-in | As **staff**: *Point desk* → find the item → read the two sealed details → **Check in** | The status becomes *In custody*. Only staff at this point can see the sealed text. |
+| 3 | **Trace** | As the **owner**: *I lost something* → record a voice note or type, for example *"Nsit wa7d l-portefeuille k7el f l-campus, fih sticker dyal AUI"* → **In my city** → set the time sliders → **Save report and start searching** | A report page with an agent console. A strong match opens **Prove it**. The item's code, photo and point are **not** shown yet. |
+| 4 | **Prove it** (wrong) | Describe a mark that is **not** one of the sealed details | A refusal such as *"Your answer does not match this item. Nothing about it has been shared."*, with the number of attempts left. |
+| 5 | **Prove it** (right) | Describe **both** sealed details, in any language | *"Ownership verified. Both sealed details match your description."* The chat and handover sections appear. |
+| 6 | Chat moderation | Send a phone number, for example `06 12 34 56 78` | The message is blocked with the reason, and the other side never receives it. A normal message gets through. |
+| 7 | **Handover** | Owner: *Pick up at the point* → **Save choice** → **Pay … into escrow** (sandbox, no real money) | A 6-digit code and a QR code appear. The escrow shows *Held in escrow*. |
+| 8 | Release | Staff: *Point desk* → type the code → **Check code** → compare with the photo → **Release item** | The report shows *Returned*, the chat closes, and the finder gains Karma. |
+| 9 | Documents lane | Finder: log a photo of a **fake** ID card (never a real one) | The item is routed to the authorities with no fee and no sealed details. A matching lost report says to collect it through official channels. |
+| 10 | Stolen | Owner: tick **It was stolen, not lost** on a new report | Police guidance appears, the fee is 0 MAD and the case is flagged for review. |
+| 11 | Widening | On a report still searching, press **Simulate Day +3 widening**, then **+7** | The agent console logs the region search, then the national search. |
+| 12 | Status board | Open `/status` | Two KPIs: the API error rate (last 24 h) and the latest Prove it eval score (N / 5). |
 
-You can also create your own Member account on the sign-up page.
-
-## Try the main flow in about 5 minutes
-Use two browsers, or one normal window and one private window.
-
-1. **Finder:** go to *I found something*, upload a clear photo of a small object with a visible mark (a sticker, an engraving or a scratch), choose **AUI Campus Security, Ifrane** and save. Note the item code.
-2. **Staff:** open *Point desk*, find the item and click **Check in**. You can read the two sealed details there.
-3. **Owner:** go to *I lost something* and describe the same object by voice or text, for example *"Nsit wa7d l-portefeuille k7el f l'campus, fih sticker dyal AUI"*. Choose **In another city → Ifrane**, or set Ifrane as your home city and choose **In my city**.
-4. The report opens on **Prove it**. Describe one of the sealed marks wrongly first (it fails and nothing is revealed), then describe both correctly (it passes).
-5. **Chat:** try sending a phone number. It is blocked and the app tells you why.
-6. **Handover:** choose *Pick up at the point*, pay (sandbox, no real money) and copy the 6-digit code.
-7. **Staff:** on *Point desk*, type the code, check the item and click **Release**. The report shows *Returned*.
-
-Other things to try: mark a report as **stolen** (the fee goes to 0 MAD); log an **ID card** (it goes to the documents lane and is never shown); press **Simulate Day +3 / +7 widening** on a report.
+## Known limits of the demo
+- Payments run in a sandbox: no real money moves.
+- Maps, routes and Safe Spot places come from free OpenStreetMap services. If those are unreachable, routes show as approximate straight lines.
+- Free-tier AI can be slow or busy. Wait a minute, or use the manual form.

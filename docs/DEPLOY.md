@@ -1,56 +1,54 @@
 # Deploying REVIA (free tiers)
 
-You end up with: **GitHub** (code and pipeline) → **Render** (hosted app) + **Turso** (database) + **Cloudflare R2** (photos and voice notes) + **Gemini free tier** (AI). Set aside about an hour, once. Some of these sign-ups may ask for a card even on a free plan: check when you sign up.
+Minimum setup: **GitHub** (code and pipeline) → **Render** (hosted app) + **Turso** (database, which also stores photos and voice notes) + **Google AI Studio** (Gemini free tier). Cloudflare R2 is optional. Set aside about an hour, once.
 
-## 1. Repository
-1. Create a **public** GitHub repository and push this folder:
-   `git remote add origin https://github.com/<you>/revia.git && git push -u origin main`
-2. Open **Actions** and check that the CI/CD run is green. The deploy job is skipped until step 5 is done.
+## 1. Accounts checklist
 
-## 2. AI: Gemini free tier
-1. Go to aistudio.google.com, sign in with a Google account, open **Get API key** and create a key (for a new project).
-2. In AI Studio, open the **rate limits / usage** view for that project. Note which Flash and Flash-Lite models are free and their per-minute and per-day limits. Google shows these per project and does not publish them as fixed numbers.
-3. Copy the exact id of one free model (for example a `gemini-…-flash-lite`). That is your `GEMINI_MODEL`. Check that `gemini-embedding-001` is also listed as free.
-4. Test it locally first: put `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`, then run `npm run dev` and log one item with a photo.
-5. **Demo data only:** free-tier inputs may be used by Google and read by human reviewers. Upload test items only.
+"Card" means whether the sign-up asks for a payment card. Anything marked *check live* could not be confirmed from the repository or the official docs. Look at it in the browser while signing up, and stop if a page asks for a card you don't want to give.
 
-## 3. Database: Turso (libSQL, works with the code as it is)
-1. Sign up at turso.tech and create a database named `revia`.
-2. Copy the database URL (`libsql://revia-<you>.turso.io`) and create an auth token.
-3. The app runs its migrations and loads the reference data by itself on every start (`prestart`).
+| Service | What it is for | Needed? | Card | Source / status |
+|---|---|---|---|---|
+| GitHub | public repository, Actions (CI/CD, eval, daily jobs) | yes | no for a public repo on the free plan | well-known free plan; *check live* that Actions is enabled on the repo |
+| Render | hosted app (free web service, `render.yaml`) | yes | **usually no, but it may be asked**: Render's own article says no card is needed, while Render support says card details can be requested to verify an account (anti-fraud) | *check live* |
+| Turso | database (`DATABASE_URL`, `DATABASE_AUTH_TOKEN`) and, with `STORAGE_DRIVER=db`, uploaded files | yes | no ("Start free, no credit card required" on turso.tech/pricing) | official pricing page |
+| Google AI Studio | Gemini free-tier key (`GEMINI_API_KEY`) | yes (for AI features) | not confirmed | *check live*, and read the free limits and free model ids in AI Studio |
+| Cloudflare R2 | object storage, only if you choose `STORAGE_DRIVER=s3` | no | third-party listings say a card is required; Cloudflare's own pages only describe the free allowance | *check live* (skip R2 and use `db` if a card is asked) |
+| UptimeRobot / Better Stack | external uptime check on `/api/health` | optional | not checked | *check live* |
 
-## 4. File storage: Cloudflare R2 (S3-compatible, private)
-1. In Cloudflare, go to **R2 → Create bucket** and name it `revia-uploads`. Leave public access **off**.
-2. Go to **R2 → Manage API tokens** and create a token with Object Read & Write on that bucket.
-3. Note the endpoint `https://<account-id>.r2.cloudflarestorage.com`, the access key ID and the secret.
+## 2. Environment variables
 
-## 5. Hosting: Render
-1. In Render, go to **New → Blueprint** and pick the repository. Render reads `render.yaml`.
-2. Fill in the environment variables:
-   - `DATABASE_URL` and `DATABASE_AUTH_TOKEN` from Turso
-   - `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` from R2
-   - `GEMINI_API_KEY`. `AI_PROVIDER=gemini` is preset. Check that `GEMINI_MODEL` is the free model id from step 2 and change it if needed. Leave `OPENAI_API_KEY` empty.
-   - `DEMO_MODE=1` (preset) shows the "demo data only" banner. `AI_DAILY_LIMIT_PER_USER` and `AI_DAILY_LIMIT_TOTAL` cap AI use. Lower them if your free daily quota is small.
-   - `STAFF_INVITE_CODE`, `ADMIN_INVITE_CODE`, `METRICS_TOKEN` and `CRON_SECRET`: long random strings
-   - `CONTACT_EMAIL`
-3. In the service settings, copy the **Deploy Hook** URL. **Auto-Deploy** must stay **off**, so that only a green pipeline deploys.
-4. Open `https://<service>.onrender.com/api/health`. It should show `"ok":true`.
+Never commit values. `.env` is git-ignored, and pipeline values go in **GitHub → Settings → Secrets and variables → Actions**.
 
-Render's free tier sleeps after about 15 minutes without traffic, and the first request then takes about a minute. Open the app once before a demo.
+| Variable | Local `.env` | Render | GitHub Actions | Notes |
+|---|---|---|---|---|
+| `DATABASE_URL` | `file:./data/revia.db` (default) | `libsql://<db>.turso.io` | – | |
+| `DATABASE_AUTH_TOKEN` | empty | Turso token | – | |
+| `STORAGE_DRIVER` | `local` | `db` (preset) or `s3` | – | `db` keeps files in Turso; photos are resized in the browser to ≤1600 px first |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | – | only with `s3` | – | Cloudflare R2 or any S3-compatible bucket |
+| `AI_PROVIDER` | `gemini` | `gemini` (preset) | variable `AI_PROVIDER` = `gemini` | |
+| `GEMINI_API_KEY` | `<GEMINI_API_KEY>` | `<GEMINI_API_KEY>` | **secret** `GEMINI_API_KEY` | from AI Studio |
+| `GEMINI_MODEL` | free model id from AI Studio | same | variable `GEMINI_MODEL` | default in code: `gemini-3.5-flash-lite` |
+| `GEMINI_EMBED_MODEL` | `gemini-embedding-001` | preset | – | |
+| `SESSION_SECRET` | generated on first run | generated by Render | – | |
+| `STAFF_INVITE_CODE`, `ADMIN_INVITE_CODE` | generated on first run | long random strings | – | needed to create staff and admin accounts |
+| `METRICS_TOKEN` | optional | `<METRICS_TOKEN>` | **secret** `METRICS_TOKEN` (same value) | lets the eval post to `/status` |
+| `CRON_SECRET` | optional | `<CRON_SECRET>` | **secret** `CRON_SECRET` (same value) | lets the daily job call `/api/cron` |
+| `DEMO_MODE` | `0` | `1` (preset) | – | shows the "demo data only" banner |
+| `AI_DAILY_LIMIT_PER_USER`, `AI_DAILY_LIMIT_TOTAL` | defaults 40 / 600 | presets | – | keep them below your free quota |
+| `CONTACT_EMAIL` | optional | your team email | – | sent as the User-Agent to OpenStreetMap services |
+| – | – | – | **secret** `RENDER_DEPLOY_HOOK_URL` | from Render service settings |
+| – | – | – | variable `APP_URL` = `https://<service>.onrender.com` | used by deploy check, eval and daily job |
 
-## 6. Pipeline secrets
-In **GitHub → Settings → Secrets and variables → Actions**, add:
-- **Secrets:** `RENDER_DEPLOY_HOOK_URL`, `GEMINI_API_KEY`, `METRICS_TOKEN` (same value as on Render), `CRON_SECRET` (same value as on Render)
-- **Variables:** `APP_URL` = `https://<service>.onrender.com`, `AI_PROVIDER` = `gemini`, `GEMINI_MODEL` = the same model id as on Render
+## 3. Steps
 
-Before these exist, CI still runs and stays green: the deploy job is skipped with a notice, and the daily job does nothing.
-
-Push to `main`. The pipeline tests, builds, deploys and waits for the new commit to show on `/api/health`.
-
-## 7. Eval and status board
-1. Open **Actions → Eval (5 runs) → Run workflow**. It makes 30 grading calls about 4.5 s apart, so it takes about 3 minutes. The run summary shows the 5-run table, and that page is the eval link for Canvas. If runs fail with "AI busy", raise the `EVAL_PAUSE_MS` variable (for example to `8000`) and run it again. Don't run the eval right before your demo: it uses about 30 requests of the free quota.
-2. Open `https://<service>.onrender.com/status`. The agent KPI now shows the result, and the error rate fills in as people use the app.
-3. Optional: add a free UptimeRobot monitor on `/api/health`.
-
-## Before submitting
-Open every link (app, `/status`, repository, pipeline run, eval run, Figma) in a **private window**. If something asks you to log in there, the graders will hit the same wall.
+1. **Repository:** create a **public** GitHub repository and push the folder, which is already a git repository:
+   `git remote add origin https://github.com/<you>/revia.git && git push -u origin main`.
+   The first CI/CD run should be green. The deploy job is skipped with a notice until step 6 is done.
+2. **Gemini:** in AI Studio, create an API key. In the project's rate-limit or usage view, note which Flash and Flash-Lite models are free and their limits, and copy one exact model id as `GEMINI_MODEL`. Test locally first: put the key and model in `.env`, run `npm run dev`, then log one item with a photo. **Use demo data only:** free-tier inputs may be used by Google and read by human reviewers.
+3. **Turso:** create a database named `revia`, then copy its URL and create an auth token. The app runs its migrations and loads the reference data by itself on every start.
+4. **(Optional) R2:** only if you want `STORAGE_DRIVER=s3`. Create a private bucket and an API token with Object Read & Write.
+5. **Render:** go to **New → Blueprint** and pick the repository. Fill in the variables from the table. Auto-deploy is already off in `render.yaml` (`autoDeployTrigger: off`). Copy the **Deploy Hook** URL from the service settings, then open `https://<service>.onrender.com/api/health`: it should show `"ok":true`. The free tier sleeps after about 15 minutes idle, and the first request then takes about a minute.
+6. **GitHub secrets and variables:** add the secrets and variables from the table, then push to `main`. The pipeline tests, builds, deploys and waits until `/api/health` shows the new commit.
+   *Alternative:* Render can instead deploy by itself only when GitHub checks pass (`autoDeployTrigger: checksPass`). We keep the deploy hook so the deploy step is visible in the pipeline.
+7. **Eval:** go to **Actions → Eval (5 runs) → Run workflow**. That's 30 grading calls about 4.5 s apart, about 3 minutes in total. The run summary page is the eval link for Canvas. If runs fail with "AI busy", set the `EVAL_PAUSE_MS` variable to `8000` and run it again. Don't run it right before a demo, because it uses about 30 free requests.
+8. **Status board:** open `https://<service>.onrender.com/status` (public). The agent KPI shows the latest eval, and the error rate fills in as the app is used.

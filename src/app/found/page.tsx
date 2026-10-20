@@ -5,6 +5,7 @@ import LazyMap from '@/components/LazyMap';
 import { api, ApiError, mad } from '@/components/api';
 import { useApp } from '@/components/Shell';
 import { useReference } from '@/components/useReference';
+import { resizeImage } from '@/components/resizeImage';
 
 type Result = { item: { id: string; code: string; status: string; categoryLabel: string; colour: string | null; brand: string | null; visibleMarks: string[]; description: string; isDocument: boolean; feeMad: number; confidence: number; model: string }; sealedLocked: number; point: { name: string; hours: string } };
 const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => { const r = (x: number) => x * Math.PI / 180, d = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(d)); };
@@ -30,7 +31,7 @@ export default function Found() {
   const submit = async () => {
     if (!file) return setErr('Add a photo first.');
     setBusy(true); setErr('');
-    const fd = new FormData(); fd.append('photo', file); fd.append('pointId', pointId); fd.append('foundAt', String(new Date(foundAt).getTime()));
+    const fd = new FormData(); fd.append('photo', await resizeImage(file)); fd.append('pointId', pointId); fd.append('foundAt', String(new Date(foundAt).getTime()));
     if (manual) { fd.append('manual', '1'); Object.entries(m).forEach(([k, v]) => fd.append(k, v)); }
     try { const r = await api<Result>('/api/items', { body: fd }); setRes(r); toast('Item sealed', `${r.item.code} · ${r.sealedLocked} sealed details locked`); }
     catch (e) { const x = e as ApiError; if (['AI_NOT_CONFIGURED', 'AI_BUSY', 'AI_LIMIT'].includes(x.code || '')) setManual(true); setErr(x.message); }
