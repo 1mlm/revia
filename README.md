@@ -13,11 +13,11 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 
 | Member | Name | Role |
 |---|---|---|
-| 1 | `<NAME 1>` | Platform, data & security (tech lead): hosting, database, pipeline |
-| 2 | `<NAME 2>` | AI engineer: Gemini setup, prompts, eval |
-| 3 | `<NAME 3>` | Matching agent & maps; monitoring board |
-| 4 | `<NAME 4>` | Handover, payments & trust; README and testing notes |
-| 5 | `<NAME 5>` | Frontend, UX & quality; **owns the Figma prototype** |
+| 1 | `<NAME 1>` | `<ROLE>` |
+| 2 | `<NAME 2>` | `<ROLE>` |
+| 3 | `<NAME 3>` | `<ROLE>` |
+| 4 | `<NAME 4>` | `<ROLE>` |
+| 5 | `<NAME 5>` | **Figma prototype owner** |
 
 ## Submission links
 
