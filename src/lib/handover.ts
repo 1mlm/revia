@@ -39,6 +39,13 @@ export async function newCode() {
   }
   throw new HttpError(500, 'Could not generate a code.');
 }
+/**
+ * Payment rule: an owner can prove ownership as soon as an item matches, but cannot pay into escrow
+ * for a pickup, proxy, transfer or courier until the desk has checked the item in. A Safe Spot meetup
+ * is the exception: the finder brings the item, and the money is only released when the code is scanned there.
+ */
+export const canPayNow = (mode: string, itemStatus: string) => mode === 'SAFE_SPOT' || itemStatus !== 'AWAITING_DROPOFF';
+
 export const codeEquals = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export async function addKarma(userId: string | null | undefined, delta: number, reason: string) {

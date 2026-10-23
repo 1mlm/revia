@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ruleCheck } from '@/lib/moderation';
-import { codeEquals } from '@/lib/handover';
+import { codeEquals, canPayNow } from '@/lib/handover';
 import { mask } from '@/lib/auth';
 import { checkUpload } from '@/lib/storage';
 import { normalizePath } from '@/lib/metrics';
@@ -27,4 +27,9 @@ describe('checkUpload', () => {
 });
 describe('normalizePath', () => {
   it('replaces ids so metrics group by route', () => { expect(normalizePath('/api/reports/3f2b8c1e-1d2a-4b5c-9e8f-123456789abc/proof')).toBe('/api/reports/:id/proof'); });
+});
+describe('canPayNow', () => {
+  it('blocks paying for a point pickup before the item is checked in', () => { expect(canPayNow('POINT_PICKUP', 'AWAITING_DROPOFF')).toBe(false); });
+  it('allows paying for a Safe Spot meetup while the finder still holds the item', () => { expect(canPayNow('SAFE_SPOT', 'AWAITING_DROPOFF')).toBe(true); });
+  it('allows paying for a point pickup once the item is in custody', () => { expect(canPayNow('POINT_PICKUP', 'CUSTODY')).toBe(true); });
 });
