@@ -6,7 +6,7 @@ import { requireUser, mask, type User } from '@/lib/auth';
 import { getReport, getItem, isFinderSide, isOperator, type Report, type Item } from '@/lib/access';
 import { reference, km, railRoute, publicPoint } from '@/lib/geo';
 import { quote, HANDOVER_MODES, type HandoverMode } from '@/lib/fees';
-import { autoReleaseDue, transition, newCode, newHandoverId, paymentProvider, release } from '@/lib/handover';
+import { autoReleaseDue, canPayNow, transition, newCode, newHandoverId, paymentProvider, release } from '@/lib/handover';
 
 const CODE_TTL = 7 * 24 * 3600e3, WINDOW = 30 * 60e3;
 
@@ -119,6 +119,7 @@ export const POST = route(async (req: Request, { params }: { params: Promise<{ i
     }
     case 'pay': {
       need(owner, 'Only the owner pays.', 403); need(h && h.escrowState === 'UNPAID', 'Choose a handover first.');
+      need(canPayNow(h!.mode, item.status), 'The finder has not dropped the item at the REVIA Point yet. You can pay as soon as the desk checks it in.');
       const pay = h!.totalMad > 0 ? await paymentProvider.authorize(h!.totalMad, h!.id) : { paymentRef: null };
       await transition(h!, 'ESCROW_HELD', h!.totalMad > 0 ? `${h!.totalMad} MAD held in escrow (${paymentProvider.name})` : 'Free handover: nothing to pay', { paymentRef: pay.paymentRef, code: await newCode(), codeExpiresAt: Date.now() + CODE_TTL, codeAttempts: 0 });
       await log(r.id, 'One-time handover code issued', 'Show it only to the staff member (or finder at the Safe Spot) when you receive the item.');
