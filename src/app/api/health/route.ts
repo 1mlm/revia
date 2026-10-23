@@ -7,5 +7,5 @@ export async function GET() {
   let dbOk = true;
   try { await db.run(sql`select 1`); } catch { dbOk = false; }
   const ai = aiStatus();
-  return Response.json({ ok: dbOk, db: dbOk, ai: ai.configured, commit: (process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || 'dev').slice(0, 7), time: new Date().toISOString() }, { status: dbOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ ok: dbOk, db: dbOk, ai: ai.configured, commit: (process.env.GIT_COMMIT || 'dev').slice(0, 7), time: new Date().toISOString() }, { status: dbOk ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
