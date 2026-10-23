@@ -11,6 +11,9 @@ on:
 jobs:
   eval:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # GitHub OIDC token: lets the run post its result to the status board without a stored secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,15 +26,13 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           EVAL_PAUSE_MS: ${{ vars.EVAL_PAUSE_MS || '4500' }}
-          METRICS_URL: ${{ vars.APP_URL }}
-          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          METRICS_URL: ${{ vars.APP_URL || 'https://revia-aui.vercel.app' }}
         run: |
           if [ -z "$GEMINI_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
             echo "::error title=No AI key::Add the GEMINI_API_KEY secret (free tier, see docs/DEPLOY.md) and run this workflow again."; exit 1
           fi
-          [ -z "$GEMINI_MODEL" ] && unset GEMINI_MODEL
           npm run eval
       - uses: actions/upload-artifact@v4
         if: always()

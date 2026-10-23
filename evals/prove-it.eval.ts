@@ -62,8 +62,14 @@ it(`PROVE-01 × ${RUNS} runs`, async () => {
   writeFileSync('evals/results/latest.md', summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   // publish to the monitoring board (agent KPI)
-  if (process.env.METRICS_URL && process.env.METRICS_TOKEN) {
-    const res = await fetch(`${process.env.METRICS_URL.replace(/\/$/, '')}/api/metrics/eval`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.METRICS_TOKEN}` },
+  // In GitHub Actions the run proves who it is with a GitHub OIDC token (no stored secret); locally METRICS_TOKEN works too.
+  let auth = process.env.METRICS_TOKEN || '';
+  if (!auth && process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN) {
+    const r = await fetch(`${process.env.ACTIONS_ID_TOKEN_REQUEST_URL}&audience=revia-metrics`, { headers: { Authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` } });
+    auth = ((await r.json()) as { value?: string }).value || '';
+  }
+  if (process.env.METRICS_URL && auth) {
+    const res = await fetch(`${process.env.METRICS_URL.replace(/\/$/, '')}/api/metrics/eval`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth}` },
       body: JSON.stringify({ batchId: `${Date.now()}-${commit || 'local'}`, evalName: 'PROVE-01 · unlock only for the real owner', model, commit, runs }) });
     console.log(`posted to monitoring board: HTTP ${res.status}`);
   }
