@@ -1,7 +1,7 @@
 # Notes for testing (paste into Canvas)
 
-**App:** `<HOSTED_APP_URL>`. On a free host the first visit can take about a minute while the app wakes up.
-**Status board:** `<HOSTED_APP_URL>/status`. Public, no login.
+**App:** https://revia-aui.vercel.app
+**Status board:** https://revia-aui.vercel.app/status. Public, no login.
 
 **Please use test items only.** This demo runs on a free AI tier (Gemini), whose inputs the provider may use and review. Each account can use the AI 40 times a day. After that, or when the free tier is busy, the app asks you to fill in the details by hand and keeps working.
 
@@ -13,13 +13,13 @@
 - After 5 wrong passwords, a username is blocked for 15 minutes. After 5 wrong handover codes, the account is blocked from trying codes for 15 minutes.
 
 ## Test accounts
-The team creates these on the hosted app before submitting. Put the passwords in Canvas only, never in the repository.
+These exist on the hosted app. The passwords are in the Canvas submission notes, never in the repository.
 
 | # | Role | Username | Password | Set up as |
 |---|---|---|---|---|
-| 1 | Member: **owner** | `<owner-username>` | `<owner-password>` | home city **Ifrane** |
-| 2 | Member: **finder** | `<finder-username>` | `<finder-password>` | home city **Ifrane** |
-| 3 | **Point staff** at **AUI Campus Security** | `<staff-username>` | `<staff-password>` | point: AUI Campus Security |
+| 1 | Member: **owner** | `revia.owner` | in the Canvas notes | home city **Ifrane** |
+| 2 | Member: **finder** | `revia.finder` | in the Canvas notes | home city **Ifrane** |
+| 3 | **Point staff** at **AUI Campus Security** | `revia.staff` | in the Canvas notes | point: AUI Campus Security |
 
 You can also create your own Member account. For the steps below, use two browsers, or one normal window and one private window.
 
@@ -44,3 +44,4 @@ You can also create your own Member account. For the steps below, use two browse
 - Payments run in a sandbox: no real money moves.
 - Maps, routes and Safe Spot places come from free OpenStreetMap services. If those are unreachable, routes show as approximate straight lines.
 - Free-tier AI can be slow or busy. Wait a minute, or use the manual form.
+- Payment into escrow unlocks only once the desk has checked the item in (step 2). A Safe Spot meetup is the exception.
