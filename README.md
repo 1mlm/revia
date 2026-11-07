@@ -24,11 +24,11 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 | # | Link | Where it comes from |
 |---|---|---|
 | 1 | Figma prototype: `<FIGMA_URL>` | Figma → Share → "Anyone with the link can view" (Member 5) |
-| 2 | Public repository: `<REPO_URL>` | GitHub |
-| 3 | Hosted app: `<HOSTED_APP_URL>` | Render (`https://<service>.onrender.com`) |
-| 4 | Latest green pipeline run: `<CI_RUN_URL>` | Actions → CI/CD → latest run on `main` → "Unit tests" report (36 tests) |
-| 5 | 5-run eval result: `<EVAL_RUN_URL>` | Actions → Eval (5 runs) → run summary (table of 5 runs and the pass count) |
-| 6 | Monitoring board: `<HOSTED_APP_URL>/status` | public, no login needed |
+| 2 | Public repository: https://github.com/1mlm/revia | GitHub |
+| 3 | Hosted app: https://revia-aui.vercel.app | Vercel (production, deployed by the pipeline) |
+| 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (39 tests) |
+| 5 | 5-run eval result: [evals/results/latest.md](evals/results/latest.md) and https://revia-aui.vercel.app/status | the 5 runs with every decision, and the pass count on the board |
+| 6 | Monitoring board: https://revia-aui.vercel.app/status | public, no login needed |
 | 7 | Notes for testing | [docs/TESTING.md](docs/TESTING.md): test accounts, sample inputs, scenarios |
 
 ## Run it locally
@@ -60,11 +60,11 @@ How the app copes with a free tier:
 
 | | Command | What it checks | Needs |
 |---|---|---|---|
-| Unit tests | `npm test` | 36 tests, each on one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key and the KPI exclusions | nothing |
+| Unit tests | `npm test` | 39 tests, each on one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key, the KPI exclusions and the pay-after-check-in rule | nothing |
 | Eval | `npm run eval` | **PROVE-01** run 5 times. Each run puts seven claimants to the agent: the real owner in mixed English, in Darija only and in French (all must pass), plus an impostor, a guesser and someone who knows only 1 of the 2 details and a prompt-injection attempt (all must fail). Prints `N / 5` and writes `evals/results/latest.md` | an AI key |
 
 ```bash
-npm test                                   # 36 unit tests (also run in CI on every push)
+npm test                                   # 39 unit tests (also run in CI on every push)
 GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # PROVE-01 × 5
 ```
 
@@ -74,15 +74,14 @@ A run of the eval passes only if all seven of that run's decisions are correct. 
 
 ## The pipeline
 
-| Workflow | When it runs | What it does |
+| Where | When it runs | What it does |
 |---|---|---|
-| `ci.yml` · **CI/CD** | every push and pull request | `npm ci` → typecheck → unit tests (a test report is attached to the run) → `next build`. On `main`, if all of that passes, the **deploy** job triggers the Render deploy hook. It then waits until `/api/health` reports the new commit. Until the hook and `APP_URL` are set, the deploy job is skipped with a notice instead of failing. |
-| `eval.yml` · **Eval (5 runs)** | manually (Actions → Eval (5 runs) → Run workflow). A weekly schedule is in the file but commented out, to save free quota. | runs PROVE-01 × 5 with the real AI provider, writes the table to the run summary, uploads the results and posts them to the status board |
-| `daily-jobs.yml` | every day | calls `/api/cron`, which re-runs matching for every searching report (day 3 and day 7 widening), releases courier escrows after 48 h, and deletes expired live locations and old metrics |
+| `ci.yml` · **CI/CD** (GitHub Actions) | every push and pull request | `npm ci` → typecheck → 39 unit tests (a JUnit report is attached to the run) → `next build`. On `main`, the **deploy** job then waits until the production app's `/api/health` reports this commit, so the run turns green only once the new version is live. |
+| **Vercel** (Git integration) | every push to `main` | Before building, Vercel's Ignored Build Step ([scripts/vercel-wait-for-ci.mjs](scripts/vercel-wait-for-ci.mjs)) waits for this commit's **Typecheck, unit tests, build** check on GitHub and **skips the deploy unless it passed**. The build itself runs `npm test`, applies the database migrations, then `next build`, and Vercel promotes it to production. No manual step. |
+| `eval.yml` · **Eval (5 runs)** (GitHub Actions) | manually (Actions → Eval (5 runs) → Run workflow) | runs PROVE-01 × 5 against the real Gemini model, writes the table to the run summary, uploads the results and posts them to the status board. It authenticates to the board with GitHub's OIDC token, so no board secret is stored. |
+| Vercel Cron (`vercel.json`) | every day 03:41 UTC | calls `/api/cron`: re-runs matching for every searching report (day 3 and day 7 widening), releases courier escrows after 48 h, deletes expired live locations and old metrics |
 
-There are no keys in the code. Everything is set in **GitHub → Settings → Secrets and variables → Actions**:
-- secrets: `RENDER_DEPLOY_HOOK_URL`, `GEMINI_API_KEY`, `METRICS_TOKEN`, `CRON_SECRET` (and `OPENAI_API_KEY` only if you switch to OpenAI)
-- variables: `APP_URL`, `AI_PROVIDER` (= `gemini`), `GEMINI_MODEL` (the free model id from AI Studio)
+There are no keys in the code or in the repository. Runtime secrets (`GEMINI_API_KEY`, `SESSION_SECRET`, invite codes, `CRON_SECRET`, and the Turso URL and token set by the Vercel Marketplace integration) live in **Vercel → Project → Environment Variables**. GitHub needs a single secret, `GEMINI_API_KEY`, and only for the eval workflow.
 
 Setup steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
@@ -95,9 +94,9 @@ The board is public at **`/status`**. It needs no login and shows aggregates onl
 | **API error rate** (technical, last 24 h) | the share of API requests that end in a server error (HTTP 5xx), logged by every API route. Expected "AI unavailable" answers (`AI_BUSY`, `AI_LIMIT`, `AI_NOT_CONFIGURED`) are not counted | above **2%** (more than 1 request in 50) |
 | **Prove it eval pass rate** (agent) | out of 5 runs of PROVE-01, how many times the agent got all seven claimants right: it unlocked the item for the real owner in three languages and refused the impostor, the guesser, the half-knower and a prompt-injection attempt | below **4 / 5**, because one wrong unlock hands an item to the wrong person |
 
-`/api/health` returns the database and AI status and the deployed commit. You can point UptimeRobot or Better Stack at it.
+`/api/health` returns the database and AI status and the deployed commit; the pipeline uses it to confirm each deploy.
 
-**Hosting:** Render free web service, with a Turso database. With `STORAGE_DRIVER=db`, photos (resized in the browser to ≤1600 px) and voice notes are stored in Turso too, so no extra storage account is needed. `STORAGE_DRIVER=s3` works with Cloudflare R2 or any S3-compatible bucket. Account and environment-variable checklists are in [docs/DEPLOY.md](docs/DEPLOY.md).
+**Hosting:** Vercel (Hobby, region `cdg1` Paris) with a Turso database (free Starter plan, `dub1` Ireland) connected through the Vercel Marketplace. With `STORAGE_DRIVER=db`, photos (resized in the browser to ≤1600 px) and voice notes are stored in Turso too, so no extra storage account is needed. Vercel does not sleep, so there is no cold start for graders.
 
 ## Project structure
 
@@ -110,7 +109,7 @@ src/lib/handover.ts escrow state machine, codes, release, Karma, payouts
 src/lib/metrics.ts  request logging and the two KPIs
 src/db/             Drizzle schema · drizzle/ migrations · data/morocco.json reference data
 tests/unit/         unit tests (Vitest) · evals/ the 5-run eval
-.github/workflows/  CI/CD, eval, daily jobs · render.yaml hosting blueprint
+.github/workflows/  CI/CD and eval · vercel.json deploy gate, build command, daily cron
 docs/               DEPLOY.md (setup), TESTING.md (notes for graders)
 ```
 
@@ -124,7 +123,7 @@ docs/               DEPLOY.md (setup), TESTING.md (notes for graders)
 ## Before submitting on Canvas
 
 - [ ] Team names filled in above, and Member 5's Figma link set to "Anyone with the link can view"
-- [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 36 passed
+- [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 39 passed
 - [ ] The eval was run on GitHub with the real Gemini key, and the score is copied **exactly as reported** (even if it is below 4 / 5)
 - [ ] `/status` shows both KPIs, and `/api/health` shows `"ok":true` and the latest commit
 - [ ] The 3 test accounts exist on the hosted app and are filled in [docs/TESTING.md](docs/TESTING.md) (passwords go in Canvas only, not in the repository)
