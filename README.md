@@ -11,19 +11,19 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 - **Prove it:** a strong match (score of 0.80 or more) is unlocked only when the claimant describes the sealed details. The AI grader must match 2 of 2.
 - **Chat and handover:** masked, moderated chat, then a handover with a one-time code or QR that staff scan. Payment stays in escrow until that scan.
 
-| Member | Name | Role |
-|---|---|---|
-| 1 | `<NAME 1>` | `<ROLE>` |
-| 2 | `<NAME 2>` | `<ROLE>` |
-| 3 | `<NAME 3>` | `<ROLE>` |
-| 4 | `<NAME 4>` | `<ROLE>` |
-| 5 | `<NAME 5>` | **Figma prototype owner** |
+| Member | Name |
+|---|---|
+| 1 | Mohammed Malik Lahlou |
+| 2 | Imane Chnigar |
+| 3 | Youssef Bourmaya |
+| 4 | Aicha Labyad |
+| 5 | Walid ElAdli |
 
 ## Submission links
 
 | # | Link | Where it comes from |
 |---|---|---|
-| 1 | Figma prototype: `<FIGMA_URL>` | Figma → Share → "Anyone with the link can view" (Member 5) |
+| 1 | Figma prototype: `<FIGMA_URL>` | Figma → Share → "Anyone with the link can view" |
 | 2 | Public repository: https://github.com/1mlm/revia | GitHub |
 | 3 | Hosted app: https://revia-aui.vercel.app | Vercel (production, deployed by the pipeline) |
 | 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (39 tests) |
@@ -122,7 +122,7 @@ docs/               DEPLOY.md (setup), TESTING.md (notes for graders)
 
 ## Before submitting on Canvas
 
-- [ ] Team names filled in above, and Member 5's Figma link set to "Anyone with the link can view"
+- [ ] Team names filled in above, and the Figma link set to "Anyone with the link can view"
 - [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 39 passed
 - [ ] The eval was run on GitHub with the real Gemini key, and the score is copied **exactly as reported** (even if it is below 4 / 5)
 - [ ] `/status` shows both KPIs, and `/api/health` shows `"ok":true` and the latest commit
