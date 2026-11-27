@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 @import "leaflet/dist/leaflet.css";
 
 /* REVIA design tokens (same palette as the pitch deck and demo) */
