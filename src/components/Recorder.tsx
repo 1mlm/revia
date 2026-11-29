@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/shadcn/utils';
+import { Emoji, Notice } from './ui';
 
 const pickMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -61,17 +63,17 @@ export default function Recorder({ onChange, max = 120 }: { onChange: (blob: Blo
   const reset = () => { if (url) URL.revokeObjectURL(url); setUrl(null); setState('idle'); setSecs(0); onChange(null); };
 
   return (
-    <div className="col">
-      <div className="row">
-        <button type="button" className={`mic ${state === 'rec' ? 'rec' : ''}`} onClick={state === 'rec' ? stop : start} aria-label={state === 'rec' ? 'Stop recording' : 'Start recording'}>
-          {state === 'rec' ? <span style={{ width: 22, height: 22, background: '#fff', borderRadius: 5 }} /> : <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <button type="button" className={cn('flex size-18 shrink-0 items-center justify-center rounded-full transition active:scale-95', state === 'rec' ? 'animate-pulse bg-destructive' : 'bg-orange-200 dark:bg-orange-900')} onClick={state === 'rec' ? stop : start} aria-label={state === 'rec' ? 'Stop recording' : 'Start recording'}>
+          {state === 'rec' ? <span className="size-5 rounded-md bg-white" /> : <Emoji name="mic" size={40} />}
         </button>
-        <div className="grow col" style={{ gap: 4 }}>
-          <div className="wave" style={{ height: 48 }}>{state === 'rec' ? <canvas ref={canvas} /> : state === 'done' && url ? <audio src={url} controls style={{ width: '100%' }} /> : <span className="mut small">Tap the mic and speak in Darija, French, Arabic or English.</span>}</div>
-          <div className="row tiny mut"><span className="b" style={{ color: state === 'rec' ? 'var(--red)' : undefined }}>{state === 'rec' ? '● REC ' : ''}{fmt(secs)} / {fmt(max)}</span>{state === 'done' && <button type="button" className="right b" style={{ color: 'var(--red)' }} onClick={reset}>Delete & re-record</button>}</div>
+        <div className="min-w-0 flex-1">
+          <div className="flex h-12 items-center overflow-hidden">{state === 'rec' ? <canvas ref={canvas} className="h-12 w-full" /> : state === 'done' && url ? <audio src={url} controls className="w-full" /> : <span className="text-sm text-muted-foreground">Tap the mic and speak in Darija, French, Arabic or English.</span>}</div>
+          <div className="flex gap-2 text-xs text-muted-foreground"><span className={cn('font-semibold', state === 'rec' && 'text-destructive')}>{state === 'rec' ? '● REC ' : ''}{fmt(secs)} / {fmt(max)}</span>{state === 'done' && <button type="button" className="ml-auto font-semibold text-destructive" onClick={reset}>Delete & re-record</button>}</div>
         </div>
       </div>
-      {err && <div className="notice red small">{err}</div>}
+      {err && <Notice tone="red">{err}</Notice>}
     </div>
   );
 }
