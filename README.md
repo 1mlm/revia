@@ -102,7 +102,8 @@ The board is public at **`/status`**. It needs no login and shows aggregates onl
 ## Project structure
 
 ```
-src/app/            pages (Next.js App Router) and src/app/api/* route handlers
+src/app/            pages (Next.js 16 App Router) and src/app/api/* route handlers
+shadcn/             UI primitives and theme, taken from malik-kit
 src/lib/ai/         OpenAI / Gemini provider layer: vision, speech-to-text, JSON outputs, embeddings
 src/lib/matching.ts matching agent (scores, thresholds, widening)
 src/lib/geo.ts      distances, ONCF rail routing, OSRM road routes, place names
