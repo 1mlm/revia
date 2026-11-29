@@ -12,7 +12,7 @@ import { HttpError } from './http';
  */
 import { eq } from 'drizzle-orm';
 import { db, schema } from '@/db';
-const ROOT = path.resolve(process.cwd(), process.env.STORAGE_DIR || 'storage');
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.STORAGE_DIR || 'storage');
 const IMAGE = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'], ['image/heic', 'heic'], ['image/heif', 'heif']]);
 const AUDIO = new Map([['audio/webm', 'webm'], ['audio/ogg', 'ogg'], ['audio/mp4', 'm4a'], ['audio/mpeg', 'mp3'], ['audio/wav', 'wav'], ['audio/x-wav', 'wav'], ['audio/aac', 'aac'], ['audio/x-m4a', 'm4a']]);
 const driver = () => (process.env.STORAGE_DRIVER || 'local').toLowerCase();

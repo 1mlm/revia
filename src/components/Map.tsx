@@ -21,7 +21,7 @@ function Click({ onClick }: { onClick?: (lat: number, lon: number) => void }) { 
 /** Leaflet + OpenStreetMap tiles. Only REVIA Points, routes and the user's own pins are ever drawn: never found items. */
 export default function RMap({ tileUrl, height = 420, center = [32.2, -6.6], zoom = 5, points = [], lines = [], circles = [], heat = [], fit, onClick }: MapProps) {
   return (
-    <div className="rvmap" style={{ height }}>
+    <div className="relative isolate z-0 overflow-hidden rounded-2xl border" style={{ height }}>
       <MapContainer center={center} zoom={zoom} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
         <TileLayer url={tileUrl || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'} attribution='&copy; OpenStreetMap contributors' maxZoom={19} />
         {lines.map((l, i) => <Polyline key={i} positions={l.coords} pathOptions={{ color: l.color || '#0F766E', weight: l.weight || 4, dashArray: l.dash, opacity: l.opacity ?? 0.9 }} />)}

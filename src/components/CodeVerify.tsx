@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, mad } from './api';
 import { useApp } from './Shell';
+import { CONTROL_CLASS, Notice, Spinner } from './ui';
+import { Button } from '@/shadcn/ui/button';
+import { cn } from '@/shadcn/utils';
 
 type Summary = { itemCode: string; item: string; mode: string; proxyName: string | null; owner: string; totalMad: number; photoUrl: string };
 declare global { interface Window { BarcodeDetector?: new (o: { formats: string[] }) => { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> } } }
@@ -39,15 +42,17 @@ export default function CodeVerify({ onDone }: { onDone?: () => void }) {
     return () => { stop = true; stream?.getTracks().forEach(t => t.stop()); };
   }, [scan]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="col" style={{ gap: 10 }}>
-      <div className="row"><input className="inp" style={{ fontFamily: 'ui-monospace,monospace', fontSize: 22, letterSpacing: 6, maxWidth: 220 }} inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /><button className="btn" disabled={code.length !== 6 || busy} onClick={() => verify()}>{busy ? <span className="spin" /> : 'Check code'}</button><button className="btn ghost" onClick={() => setScan(s => !s)}>{scan ? 'Stop camera' : 'Scan QR'}</button></div>
-      {scan && <video ref={video} muted playsInline style={{ width: '100%', maxWidth: 360, borderRadius: 12, background: '#000' }} />}
-      {err && <div className="notice red small">{err}</div>}
-      {sum && <div className="notice teal" style={{ alignItems: 'center' }}>
-        <img src={sum.photoUrl} alt="" style={{ width: 90, height: 90, objectFit: 'contain', background: '#fff', borderRadius: 10 }} />
-        <div className="grow"><div className="h">{sum.itemCode} · {sum.item}</div><div className="small">To {sum.owner}{sum.proxyName ? ` via proxy ${sum.proxyName}` : ''} · {sum.mode.replace('_', ' ').toLowerCase()} · {mad(sum.totalMad)} in escrow</div><div className="small b" style={{ marginTop: 4 }}>{check}</div></div>
-        <button className="btn" disabled={busy} onClick={() => verify(code, true)}>Release item</button>
-      </div>}
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2"><input className={cn(CONTROL_CLASS, 'h-11 max-w-44 text-center font-mono text-2xl tracking-[0.3em] md:text-2xl')} inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /><Button className="h-11" disabled={code.length !== 6 || busy} onClick={() => verify()}>{busy ? <Spinner /> : 'Check code'}</Button><Button variant="outline" className="h-11" onClick={() => setScan(s => !s)}>{scan ? 'Stop camera' : 'Scan QR'}</Button></div>
+      {scan && <video ref={video} muted playsInline className="w-full max-w-sm rounded-2xl bg-black" />}
+      {err && <Notice tone="red">{err}</Notice>}
+      {sum && <Notice title={`${sum.itemCode} · ${sum.item}`}>
+        <div className="flex flex-wrap items-center gap-3">
+          <img src={sum.photoUrl} alt="" className="size-22 rounded-2xl bg-white object-contain" />
+          <div className="min-w-0 flex-1">To {sum.owner}{sum.proxyName ? ` via proxy ${sum.proxyName}` : ''} · {sum.mode.replace('_', ' ').toLowerCase()} · {mad(sum.totalMad)} in escrow<div className="mt-1 font-semibold">{check}</div></div>
+          <Button disabled={busy} onClick={() => verify(code, true)}>Release item</Button>
+        </div>
+      </Notice>}
     </div>
   );
 }

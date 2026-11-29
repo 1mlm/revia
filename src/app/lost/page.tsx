@@ -7,6 +7,9 @@ import PlaceSearch from '@/components/PlaceSearch';
 import { api, ApiError } from '@/components/api';
 import { useApp } from '@/components/Shell';
 import { useReference } from '@/components/useReference';
+import { Check, Choice, CONTROL_CLASS, Field, Notice, Panel, Select, Spinner } from '@/components/ui';
+import { Button } from '@/shadcn/ui/button';
+import { Textarea } from '@/shadcn/ui/textarea';
 
 const MODES = [
   { id: 'MY_CITY', t: 'In my city', d: 'Somewhere in your home city' },
@@ -77,50 +80,52 @@ export default function Lost() {
   };
   if (!me) return null;
 
+  const stationOrCityOptions = (train ? ref?.stations.map(s => ({ id: s.id, name: `Gare ${s.name}` })) : ref?.cities)?.map(s => <option key={s.id} value={s.id}>{s.name}</option>);
+  const hasDescription = !!(audio || text.trim() || category);
+  const hasPlace = mode === 'MY_CITY' ? !!(home || pin) : mode === 'OTHER_CITY' ? !!(city || pin) : mode === 'TRIP' ? !!(origin && dest) : !!pin;
+  const missing = [!hasDescription && 'a description', noAi && !category && 'the category', !hasPlace && 'the place'].filter(Boolean).join(', ');
+  const pinPoint = pin ? [{ id: 'pin', lat: pin.lat, lon: pin.lon, color: '#E5484D', label: 'Your pin' }] : [];
+
   return (
-    <div className="grid g12" style={{ alignItems: 'start' }}>
-      <div className="col" style={{ gap: 18 }}>
-        <div className="card col" style={{ gap: 12 }}>
-          <div className="ct">What did you lose?</div>
-          {!noAi ? <Recorder onChange={setAudio} /> : <div className="notice sand small">{ai.configured ? 'The AI is not available right now, so fill the details by hand. Matching still works on the category, colour, brand, place and time you give.' : 'Voice notes need speech-to-text, which is not configured on this server. Type your description and choose the category.'}</div>}
-          <div className="field"><label>{!noAi ? 'Or type it (any language)' : 'Description'}</label><textarea className="inp" value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Nsit l-écouteurs bida dyal Apple f tran men Tanja l Knitra, fihom sticker…" /></div>
-          <div className="grid g2">
-            <div className="field"><label>{noAi ? 'Category (required)' : 'Category (optional, AI detects it)'}</label><select className="inp" value={category} onChange={e => setCategory(e.target.value)}><option value="">{noAi ? 'Choose…' : 'Let the agent decide'}</option>{ref?.categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
-            <label className="switch small" style={{ alignSelf: 'end', paddingBottom: 10 }}><input type="checkbox" checked={stolen} onChange={e => setStolen(e.target.checked)} />It was stolen, not lost</label>
-          </div>
-          {noAi && <div className="grid g2"><div className="field"><label>Colour</label><input className="inp" value={colour} onChange={e => setColour(e.target.value)} placeholder="e.g. white" /></div><div className="field"><label>Brand</label><input className="inp" value={brand} onChange={e => setBrand(e.target.value)} placeholder="e.g. Apple" /></div></div>}
-          {ai.configured && <label className="switch small"><input type="checkbox" checked={manual} onChange={e => setManual(e.target.checked)} />Fill the details by hand (no AI)</label>}
-          {stolen && <div className="notice red small"><div><div className="h">Stolen: report it to the police first</div>File a complaint at the nearest police station (or Gendarmerie outside cities). REVIA keeps searching, charges 0 MAD and flags the case for anti-fraud review.</div></div>}
-        </div>
-        <div className="card col" style={{ gap: 12 }}>
-          <div className="ct">When?</div>
-          <div className="field"><label>Last time you had it: <b>{ago(fromH)}</b></label><input type="range" min={0} max={168} value={fromH} onChange={e => setFromH(+e.target.value)} /></div>
-          <div className="field"><label>When you noticed it was gone: <b>{ago(toH)}</b></label><input type="range" min={0} max={168} value={toH} onChange={e => setToH(+e.target.value)} /></div>
-        </div>
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-4">
+        <Panel title="1. What did you lose?" icon="search">
+          {!noAi ? <Recorder onChange={setAudio} /> : <Notice tone="sand">{ai.configured ? 'The AI is not available right now, so fill the details by hand. Matching still works on the category, colour, brand, place and time you give.' : 'Voice notes need speech-to-text, which is not configured on this server. Type your description and choose the category.'}</Notice>}
+          <Field label={!noAi ? 'Or type it (any language)' : 'Description'}><Textarea className="min-h-24 rounded-xl" value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Nsit l-écouteurs bida dyal Apple f tran men Tanja l Knitra, fihom sticker…" /></Field>
+          <Field label={noAi ? 'Category (required)' : 'Category (optional, AI detects it)'}><Select value={category} onChange={e => setCategory(e.target.value)}><option value="">{noAi ? 'Choose…' : 'Let the agent decide'}</option>{ref?.categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></Field>
+          {noAi && <div className="grid gap-3 sm:grid-cols-2"><Field label="Colour"><input className={CONTROL_CLASS} value={colour} onChange={e => setColour(e.target.value)} placeholder="e.g. white" /></Field><Field label="Brand"><input className={CONTROL_CLASS} value={brand} onChange={e => setBrand(e.target.value)} placeholder="e.g. Apple" /></Field></div>}
+          <Check checked={stolen} onChange={e => setStolen(e.target.checked)}>It was stolen, not lost</Check>
+          {ai.configured && <Check checked={manual} onChange={e => setManual(e.target.checked)}>Fill the details by hand (no AI)</Check>}
+          {stolen && <Notice tone="red" emoji="siren" title="Stolen: report it to the police first">File a complaint at the nearest police station (or Gendarmerie outside cities). REVIA keeps searching, charges 0 MAD and flags the case for anti-fraud review.</Notice>}
+        </Panel>
+        <Panel title="2. When?" icon="clock">
+          <Field label={<>Last time you had it: <b className="text-foreground">{ago(fromH)}</b></>}><input type="range" min={0} max={168} value={fromH} onChange={e => setFromH(+e.target.value)} /></Field>
+          <Field label={<>When you noticed it was gone: <b className="text-foreground">{ago(toH)}</b></>}><input type="range" min={0} max={168} value={toH} onChange={e => setToH(+e.target.value)} /></Field>
+        </Panel>
       </div>
-      <div className="card col" style={{ gap: 12 }}>
-        <div className="ct">Where?</div>
-        <div className="seg" style={{ gridTemplateColumns: '1fr 1fr' }}>{MODES.map(m => <button key={m.id} type="button" className={`opt ${mode === m.id ? 'on' : ''}`} onClick={() => { setMode(m.id); setPin(null); }}><div className="t">{m.t}</div><div className="d">{m.d}</div></button>)}</div>
-        {mode === 'MY_CITY' && <div className="small mut">{home ? <>Searching around <b>{home.name}</b>. Tap the map to add a precise pin (optional).</> : 'Set your home city in Profile, or drop a pin.'}</div>}
-        {mode === 'OTHER_CITY' && <div className="field"><label>City</label><select className="inp" value={city} onChange={e => setCity(e.target.value)}><option value="">Choose…</option>{ref?.cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+      <Panel title="3. Where?" icon="pin">
+        <div className="grid gap-2 sm:grid-cols-2">{MODES.map(m => <Choice key={m.id} selected={mode === m.id} title={m.t} detail={m.d} onClick={() => { setMode(m.id); setPin(null); }} />)}</div>
+        {mode === 'MY_CITY' && <p className="text-sm text-muted-foreground">{home ? <>Searching around <b>{home.name}</b>. Tap the map to add a precise pin (optional).</> : 'Set your home city in Profile, or drop a pin.'}</p>}
+        {mode === 'OTHER_CITY' && <Field label="City"><Select value={city} onChange={e => setCity(e.target.value)}><option value="">Choose…</option>{ref?.cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>}
         {mode === 'TRIP' && <>
-          <div className="row wrap" style={{ gap: 6 }}>{TRANSPORT.map(t => <button key={t.id} className={`chip ${transport === t.id ? 'dark' : 'ghost'}`} onClick={() => setTransport(t.id)}>{t.t}</button>)}</div>
-          <div className="grid g2">
-            <div className="field"><label>From</label><select className="inp" value={origin} onChange={e => setOrigin(e.target.value)}><option value="">Choose…</option>{(train ? ref?.stations.map(s => ({ id: s.id, name: `Gare ${s.name}` })) : ref?.cities)?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-            <div className="field"><label>To</label><select className="inp" value={dest} onChange={e => setDest(e.target.value)}><option value="">Choose…</option>{(train ? ref?.stations.map(s => ({ id: s.id, name: `Gare ${s.name}` })) : ref?.cities)?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+          <div className="flex flex-wrap gap-1.5">{TRANSPORT.map(t => <Button key={t.id} size="sm" variant={transport === t.id ? 'default' : 'outline'} className="rounded-full" onClick={() => setTransport(t.id)}>{t.t}</Button>)}</div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="From"><Select value={origin} onChange={e => setOrigin(e.target.value)}><option value="">Choose…</option>{stationOrCityOptions}</Select></Field>
+            <Field label="To"><Select value={dest} onChange={e => setDest(e.target.value)}><option value="">Choose…</option>{stationOrCityOptions}</Select></Field>
           </div>
-          {route && <div className={`notice ${route.geometry.length ? 'teal' : 'red'} small`}>{route.note}</div>}
+          {route && <Notice tone={route.geometry.length ? 'teal' : 'red'}>{route.note}</Notice>}
         </>}
-        {(mode === 'NOT_SURE' || pin) && <div className="field"><label>Search radius around the pin: <b>{radius} km</b> (widens to the region on day 3 and all of Morocco on day 7)</label><input type="range" min={1} max={50} value={radius} onChange={e => setRadius(+e.target.value)} /></div>}
+        {(mode === 'NOT_SURE' || pin) && <Field label={<>Search radius around the pin: <b className="text-foreground">{radius} km</b> (widens to the region on day 3 and all of Morocco on day 7)</>}><input type="range" min={1} max={50} value={radius} onChange={e => setRadius(+e.target.value)} /></Field>}
         {mode === 'NOT_SURE' && <PlaceSearch placeholder="Jump to a place…" onPick={p => setPin({ lat: p.lat, lon: p.lon })} />}
         {ref && <LazyMap tileUrl={ref.tileUrl} height={340} onClick={mode === 'TRIP' ? undefined : (lat, lon) => setPin({ lat, lon })}
           lines={route?.geometry.length ? [{ coords: route.geometry, color: '#0F766E', weight: 5 }] : []}
           circles={pin ? [{ lat: pin.lat, lon: pin.lon, radiusKm: radius }] : []}
-          points={[...(pin ? [{ id: 'pin', lat: pin.lat, lon: pin.lon, color: '#E5484D', label: 'Your pin' }] : []), ...ref.points.map(p => ({ id: p.id, lat: p.lat, lon: p.lon, radius: 6, color: '#14B8A6', label: p.name }))]}
+          points={[...pinPoint, ...ref.points.map(p => ({ id: p.id, lat: p.lat, lon: p.lon, radius: 6, color: '#14B8A6', label: p.name }))]}
           fit={fit} />}
-        {err && <div className="notice red small">{err}</div>}
-        <button className="btn block" onClick={submit} disabled={busy}>{busy ? <><span className="spin" /> {audio ? 'Transcribing and searching…' : 'Searching…'}</> : 'Save report and start searching'}</button>
-      </div>
+        {err && <Notice tone="red">{err}</Notice>}
+        <p className="text-sm text-muted-foreground" aria-live="polite">{missing ? `Still needed: ${missing}.` : 'Ready to send.'}</p>
+        <Button className="h-11 text-base" onClick={submit} disabled={busy}>{busy ? <><Spinner /> {audio ? 'Transcribing and searching…' : 'Searching…'}</> : 'Save report and start searching'}</Button>
+      </Panel>
     </div>
   );
 }
