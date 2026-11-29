@@ -4,7 +4,7 @@ import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/components/api';
 import { useApp } from '@/components/Shell';
-import { CONTROL_CLASS, Field, Mascot, Notice, Spinner } from '@/components/ui';
+import { CONTROL_CLASS, Field, Logo, Notice, Spinner } from '@/components/ui';
 import { Button } from '@/shadcn/ui/button';
 
 function Login() {
@@ -16,12 +16,12 @@ function Login() {
   };
   return (
     <form onSubmit={submit} className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-4xl border bg-card p-6">
-      <Mascot className="mx-auto" />
+      <Logo className="mx-auto" />
       <h2 className="text-center text-xl font-bold">Welcome back!</h2>
       <Field label="Username"><input className={CONTROL_CLASS} autoComplete="username" value={u} onChange={e => setU(e.target.value)} required /></Field>
       <Field label="Password"><input className={CONTROL_CLASS} type="password" autoComplete="current-password" value={p} onChange={e => setP(e.target.value)} required /></Field>
       {err && <Notice tone="red">{err}</Notice>}
-      <Button type="submit" className="h-11 rounded-full text-base" disabled={busy}>{busy ? <Spinner /> : 'Sign in'}</Button>
+      <Button type="submit" className="h-11 text-base" disabled={busy}>{busy ? <Spinner /> : 'Sign in'}</Button>
       <p className="text-center text-sm text-muted-foreground">No account? <Link href="/register" className="font-semibold text-primary">Create one</Link></p>
     </form>
   );

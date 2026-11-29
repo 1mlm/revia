@@ -65,7 +65,7 @@ export default function Recorder({ onChange, max = 120 }: { onChange: (blob: Blo
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <button type="button" className={cn('flex size-18 shrink-0 items-center justify-center rounded-full transition active:scale-95', state === 'rec' ? 'animate-pulse bg-destructive' : 'bg-orange-200 dark:bg-orange-900')} onClick={state === 'rec' ? stop : start} aria-label={state === 'rec' ? 'Stop recording' : 'Start recording'}>
+        <button type="button" className={cn('flex size-18 shrink-0 items-center justify-center rounded-full transition active:scale-95', state === 'rec' ? 'animate-pulse bg-destructive' : 'bg-sand-soft')} onClick={state === 'rec' ? stop : start} aria-label={state === 'rec' ? 'Stop recording' : 'Start recording'}>
           {state === 'rec' ? <span className="size-5 rounded-md bg-white" /> : <Emoji name="mic" size={40} />}
         </button>
         <div className="min-w-0 flex-1">

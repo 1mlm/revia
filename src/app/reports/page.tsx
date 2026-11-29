@@ -36,10 +36,10 @@ export default function Reports() {
   useEffect(() => { if (!me) return; api('/api/reports').then(r => setMine(r.reports)); if (me.role !== 'MEMBER') api('/api/reports?scope=ops').then(r => setOps(r.reports)); }, [me]);
   return (
     <>
-      <Panel title="My loss reports" emoji="clipboard" action={<Button asChild size="sm"><Link href="/lost">New report</Link></Button>}>
+      <Panel title="My loss reports" icon="clipboard" action={<Button asChild size="sm"><Link href="/lost">New report</Link></Button>}>
         <ReportList rows={mine} empty={<>No reports yet. <Link href="/lost" className="font-semibold text-primary">Report a lost item</Link></>} />
       </Panel>
-      {me && me.role !== 'MEMBER' && <Panel title={`Reports with candidates at ${me.role === 'ADMIN' ? 'any point' : 'your points'}`} emoji="scale"><ReportList rows={ops} empty="No reports are matched to items at your points." /></Panel>}
+      {me && me.role !== 'MEMBER' && <Panel title={`Reports with candidates at ${me.role === 'ADMIN' ? 'any point' : 'your points'}`} icon="scale"><ReportList rows={ops} empty="No reports are matched to items at your points." /></Panel>}
     </>
   );
 }

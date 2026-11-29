@@ -7,11 +7,52 @@
 @source "../../src";
 @source "../ui";
 
+/* same palette as the pitch deck and the first version of the app. light only, so dark: utilities never fire */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --ink: #0b1f1e;
+  --background: #eef2f0;
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f6f4;
+  --secondary-foreground: var(--ink);
+  --muted: #f1f6f4;
+  --muted-foreground: #5d6e6b;
+  --accent: #f1f6f4;
+  --accent-foreground: var(--ink);
+  --destructive: #e5484d;
+  --border: #e3e8e6;
+  --input: #dbe3e0;
+  --ring: #14b8a6;
+  --sidebar: var(--ink);
+  --sidebar-foreground: #c9d9d6;
+  --sidebar-primary: #14b8a6;
+  --sidebar-primary-foreground: var(--ink);
+  --sidebar-accent: #132b2a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1e3b39;
+  --sidebar-ring: #14b8a6;
 }
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-teal-bright: #14b8a6;
+  --color-mint: #e6f4f1;
+  --color-mint-ink: #0a4f4a;
+  --color-sand: #d9a441;
+  --color-sand-soft: #fbf3e2;
+  --color-sand-ink: #6b4a0e;
+  --color-info-soft: #eaf1fe;
+  --color-info-ink: #173e8c;
+  --color-danger-soft: #fdecec;
+  --color-danger-ink: #8f1f23;
   --background: light-dark(oklch(0.985 0.004 200), oklch(0.17 0.012 220));
   --foreground: light-dark(oklch(0.24 0.03 215), oklch(0.96 0.005 200));
   --card: light-dark(oklch(1 0 0), oklch(0.22 0.014 220));

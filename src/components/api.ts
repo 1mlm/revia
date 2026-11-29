@@ -21,4 +21,4 @@ export const STATUS_LABEL: Record<string, string> = {
   RETURNED: 'Returned', DOCUMENT_ROUTED: 'Routed to authorities', CLOSED: 'Closed',
   AWAITING_DROPOFF: 'Awaiting drop-off', CUSTODY: 'In custody', IN_TRANSIT: 'In transit', ROUTED_AUTHORITIES: 'Routed to authorities'
 };
-export const statusToTone = (s: string): Tone => ['RETURNED', 'VERIFIED', 'CUSTODY'].includes(s) ? 'teal' : ['PROOF', 'NEEDS_INFO', 'AWAITING_DROPOFF', 'HANDOVER', 'IN_TRANSIT'].includes(s) ? 'sun' : ['DOCUMENT_ROUTED', 'ROUTED_AUTHORITIES'].includes(s) ? 'sky' : 'gray';
+export const statusToTone = (s: string): Tone => ['RETURNED', 'VERIFIED', 'CUSTODY'].includes(s) ? 'teal' : ['PROOF', 'NEEDS_INFO', 'AWAITING_DROPOFF', 'HANDOVER', 'IN_TRANSIT'].includes(s) ? 'sand' : ['DOCUMENT_ROUTED', 'ROUTED_AUTHORITIES'].includes(s) ? 'blue' : 'gray';

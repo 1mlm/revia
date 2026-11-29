@@ -28,11 +28,11 @@ export default function Chat({ reportId }: { reportId: string }) {
   };
   if (!d) return null;
   return (
-    <Panel title="Chat" emoji="chat" action={<Pill tone="lilac">You are {d.me}</Pill>}>
+    <Panel title="Chat" icon="chat" action={<Pill tone="blue">You are {d.me}</Pill>}>
       <div className="flex h-72 flex-col gap-2 overflow-auto rounded-2xl bg-muted/50 p-3" ref={box}>
         {!d.messages.length && <p className="m-auto text-center text-xs text-muted-foreground">Say hello and agree on the handover. Phone numbers, emails, addresses, sealed details and payments outside REVIA are blocked.</p>}
         {d.messages.map(m => (
-          <div key={m.id} className={cn('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'self-end rounded-br-sm bg-primary text-primary-foreground' : 'self-start rounded-bl-sm bg-card', m.blocked && 'bg-red-100 text-red-900')}>
+          <div key={m.id} className={cn('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'self-end rounded-br-sm bg-primary text-primary-foreground' : 'self-start rounded-bl-sm bg-card', m.blocked && 'bg-danger-soft text-danger-ink')}>
             <div className="text-xs font-semibold opacity-75">{m.mine ? 'You' : m.from} · {fmtTime(m.at)}</div>
             <div>{m.text}</div>
             {m.blocked && <div className="mt-1 text-xs font-semibold">Not delivered: {m.reason}</div>}

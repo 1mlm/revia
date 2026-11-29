@@ -38,7 +38,7 @@ function Breakdown({ q }: { q: Quote }) {
     <div className="flex flex-col gap-1.5 rounded-2xl bg-secondary p-3 text-sm">
       {rows.map(([name, amount]) => <div key={name} className="flex justify-between gap-3"><span>{name}</span><b>{mad(amount)}</b></div>)}
       <div className="flex justify-between border-t pt-2 text-lg font-bold"><span>Total</span><span>{mad(q.total)}</span></div>
-      {q.fee > 0 && <><div className="flex h-3 overflow-hidden rounded-full"><i className="bg-primary" style={{ width: toWidth(q.split.finder) }} /><i className="bg-amber-400" style={{ width: toWidth(q.split.point) }} /><i className="bg-violet-500" style={{ width: toWidth(q.split.revia) }} /></div>
+      {q.fee > 0 && <><div className="flex h-3 overflow-hidden rounded-full"><i className="bg-primary" style={{ width: toWidth(q.split.finder) }} /><i className="bg-sand" style={{ width: toWidth(q.split.point) }} /><i className="bg-ink" style={{ width: toWidth(q.split.revia) }} /></div>
         <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground"><span>Finder {Math.round(q.pct.finder * 100)}% · {mad(q.split.finder)}</span>{q.split.point > 0 && <span>Point {Math.round(q.pct.point * 100)}% · {mad(q.split.point)}</span>}<span>REVIA {Math.round(q.pct.revia * 100)}% · {mad(q.split.revia)}</span></div>
         <div className="text-xs text-muted-foreground">REVIA unit economics on this return: card fee {mad(q.econ.card)} (2%) · AI cost ≈ {mad(q.econ.ai)} · dispute reserve {mad(q.econ.reserve)} (5%) · net {mad(q.econ.net)}</div></>}
     </div>
@@ -80,7 +80,7 @@ export default function Handover({ reportId, onChange }: { reportId: string; onC
   const chosenTip = option?.quote.free ? 0 : tip;
 
   return (
-    <Panel title="Handover" emoji="handshake" action={h && <Pill tone={h.escrowState === 'DISPUTED' ? 'red' : h.escrowState === 'UNPAID' ? 'gray' : 'teal'}>{ESCROW[h.escrowState]}</Pill>}>
+    <Panel title="Handover" icon="handover" action={h && <Pill tone={h.escrowState === 'DISPUTED' ? 'red' : h.escrowState === 'UNPAID' ? 'gray' : 'teal'}>{ESCROW[h.escrowState]}</Pill>}>
       <div className="flex items-center gap-3 text-sm"><img src={d.item.photoUrl} alt="" className="size-18 rounded-2xl bg-muted object-contain" /><div><div className="font-semibold">{d.item.code}</div><div className="text-muted-foreground">{itemLocation}</div></div></div>
       {d.report.isStolen && <Notice tone="red">Stolen item: no fee, no finder reward. Bring your police report to the handover.</Notice>}
       {done && <Notice emoji="party" title={`Returned ${h!.releasedAt ? fmtTime(h!.releasedAt) : ''}`}>{h!.releaseReason}. Karma updated. The chat is closed.</Notice>}
@@ -97,8 +97,8 @@ export default function Handover({ reportId, onChange }: { reportId: string; onC
         </div>
         <p className="text-xs text-muted-foreground">Payments: {d.provider}. Funds are released only when a person scans your code.</p>
       </>}
-      {!owner && h?.escrowState === 'UNPAID' && <Notice tone="sun">The owner is choosing how to collect the item.</Notice>}
-      {!owner && !h && <Notice tone="sun">Ownership is verified. The owner will choose a handover option.</Notice>}
+      {!owner && h?.escrowState === 'UNPAID' && <Notice tone="sand">The owner is choosing how to collect the item.</Notice>}
+      {!owner && !h && <Notice tone="sand">Ownership is verified. The owner will choose a handover option.</Notice>}
 
       {h && ['ESCROW_HELD', 'DISPUTED'].includes(h.escrowState) && <>
         <Facts rows={[['Mode', `${MODES.find(m => m.id === h.mode)?.t}${h.proxyName ? ` · ${h.proxyName}` : ''}`], ...(h.destPoint ? [['Destination', `${h.destPoint.name} · ${h.destPoint.hours}`] as [string, string]] : []), ['In escrow', `${mad(h.totalMad)}${h.paymentRef ? ` · ref ${h.paymentRef}` : ''}`]]} />
@@ -119,7 +119,7 @@ export default function Handover({ reportId, onChange }: { reportId: string; onC
           {h.safeSpot && <Notice emoji="pin" title={h.safeSpot.name}>{h.safeSpot.kind}</Notice>}
           {spots?.map(s => <button key={s.name + s.lat} className="flex items-center gap-2 rounded-xl border p-2 text-left text-sm hover:bg-muted" onClick={() => act({ action: 'safe-spot', name: s.name, lat: s.lat, lon: s.lon, kind: s.kind }, 'Safe Spot proposed')}><Pill tone="gray">{s.kind}</Pill><span className="min-w-0 flex-1 font-semibold">{s.name}</span><span className="text-xs text-muted-foreground">{s.km} km from midpoint{s.source === 'osm' ? ' · OSM' : ''}</span></button>)}
           {ref && (h.safeSpot || d.live.length > 0) && <LazyMap tileUrl={ref.tileUrl} height={240} points={[...(h.safeSpot ? [{ id: 'spot', lat: h.safeSpot.lat, lon: h.safeSpot.lon, color: '#0F766E', radius: 11, label: h.safeSpot.name }] : []), ...d.live.map(l => ({ id: l.side, lat: l.lat, lon: l.lon, color: '#2F6FEB', radius: 8, label: l.side === 'OWNER' ? d.report.ownerHandle : d.report.finderHandle }))]} fit={[...(h.safeSpot ? [[h.safeSpot.lat, h.safeSpot.lon] as [number, number]] : []), ...d.live.map(l => [l.lat, l.lon] as [number, number])]} />}
-          {windowLeft > 0 ? <div className="flex flex-wrap items-center gap-2"><Pill tone="sun">Window: {Math.floor(windowLeft / 60000)}:{String(Math.floor(windowLeft / 1000) % 60).padStart(2, '0')} left</Pill><Button size="sm" variant={sharing ? 'destructive' : 'default'} onClick={share}>{sharing ? 'Stop sharing location' : 'Share live location'}</Button></div>
+          {windowLeft > 0 ? <div className="flex flex-wrap items-center gap-2"><Pill tone="sand">Window: {Math.floor(windowLeft / 60000)}:{String(Math.floor(windowLeft / 1000) % 60).padStart(2, '0')} left</Pill><Button size="sm" variant={sharing ? 'destructive' : 'default'} onClick={share}>{sharing ? 'Stop sharing location' : 'Share live location'}</Button></div>
             : h.safeSpot && <Button size="sm" className="self-start" onClick={() => act({ action: 'start-window' }, '30-minute window started')}>I’m on my way: start the 30-minute window</Button>}
           {!owner && <><div className="text-sm font-semibold">When you hand it over, type or scan the owner’s code</div><CodeVerify onDone={() => { load(); onChange?.(); }} /></>}
         </div>}
