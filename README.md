@@ -2,26 +2,6 @@
 
 *What's lost in Morocco finds its way home.* CSC 4307 Agile Software Engineering · Al Akhawayn University · team **The VibeCoders**.
 
-## Demo accounts
-
-The hosted app runs in demo mode with made-up data already loaded. On the [sign-in page](https://revia-aui.vercel.app/login), tap an account under **Try a demo account**, or type the username and password.
-
-**Password for all of them:** `revia-demo-2026`
-
-| Username | Who | What you find there |
-|---|---|---|
-| `revia.owner` | Mehdi, lost things | reports searching, waiting for proof, verified, paid (with a handover code) and returned |
-| `revia.finder` | Salma, found things | 14 logged items, chat messages, karma |
-| `revia.staff` | Point staff, AUI Campus Security | items to check in, sealed details, one handover to release |
-| `revia.venue` | ONCF venue manager | station dashboard: custody, returns, revenue |
-
-**Things to try**
-
-- **Prove it** (as owner): open report `LR-DEMO-WALLET` and describe *a green sticker with a white cedar tree, and a small gold snap on the card pocket*. `LR-DEMO-EARBUDS` is a second one: *a green stripe and a small green dot under it*.
-- **Release an item** (as staff): *Point desk*, type the code `482913`.
-
-Accounts are reset on every deploy. There is no demo admin account on a public link. Please use test items only.
-
 ## What it does
 
 REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and on ONCF train stations.
@@ -52,6 +32,26 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 | 6 | Monitoring board: https://revia-aui.vercel.app/status | public, no login needed |
 | 7 | Notes for testing | [docs/TESTING.md](docs/TESTING.md): test accounts, sample inputs, scenarios |
 
+## Demo accounts
+
+The hosted app runs in demo mode with made-up data already loaded. On the [sign-in page](https://revia-aui.vercel.app/login), tap an account under **Try a demo account**, or type the username and password.
+
+**Password for all of them:** `revia-demo-2026`
+
+| Username | Who | What you find there |
+|---|---|---|
+| `revia.owner` | Mehdi, lost things | reports searching, waiting for proof, verified, paid (with a handover code) and returned |
+| `revia.finder` | Salma, found things | 14 logged items, chat messages, karma |
+| `revia.staff` | Point staff, AUI Campus Security | items to check in, sealed details, one handover to release |
+| `revia.venue` | ONCF venue manager | station dashboard: custody, returns, revenue |
+
+**Things to try**
+
+- **Prove it** (as owner): open report `LR-DEMO-WALLET` and describe *a green sticker with a white cedar tree, and a small gold snap on the card pocket*. `LR-DEMO-EARBUDS` is a second one: *a green stripe and a small green dot under it*.
+- **Release an item** (as staff): *Point desk*, type the code `482913`.
+
+Accounts are reset on every deploy. There is no demo admin account on a public link. Please use test items only.
+
 ## Run it locally
 
 You need Node.js 20.9 or newer.
@@ -63,7 +63,7 @@ npm run dev            # first run creates .env, the database and the reference 
 
 Then open http://localhost:3000. To turn on photo analysis, voice notes and Prove it, add a free `GEMINI_API_KEY` from Google AI Studio to `.env` (`AI_PROVIDER=gemini` is the default) and restart. See [AI provider](#ai-provider-free-tier-demo-data-only) below. The staff and admin invite codes are in `.env` (`STAFF_INVITE_CODE`, `ADMIN_INVITE_CODE`).
 
-The database starts with real reference data only: 30 cities, 18 ONCF stations and 6 REVIA Points. It contains no items and no users. Without an AI key the AI endpoints answer `503 AI_NOT_CONFIGURED`. They never return made-up output.
+The database starts with real reference data only: 30 cities, 18 ONCF stations and 6 REVIA Points. It contains no items and no users, unless you set `DEMO_MODE=1`, which also loads the demo accounts and data above. Without an AI key the AI endpoints answer `503 AI_NOT_CONFIGURED`. They never return made-up output.
 
 ## AI provider: free tier, demo data only
 
@@ -139,17 +139,6 @@ docs/               DEPLOY.md (setup), TESTING.md (notes for graders)
 - ID cards, passports and bank cards are free, never shown, and routed to the authorities.
 - An item marked as stolen costs 0 MAD, pays the finder nothing and gets an anti-fraud flag. Three failed proofs flag the account.
 - A person must scan the owner's one-time code before any release. Live location is kept only during the 30-minute window.
-
-## Before submitting on Canvas
-
-- [ ] Team names filled in above, and the Figma link set to "Anyone with the link can view"
-- [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 41 passed
-- [ ] The eval was run on GitHub with the real Gemini key, and the score is copied **exactly as reported** (even if it is below 4 / 5)
-- [ ] `/status` shows both KPIs, and `/api/health` shows `"ok":true` and the latest commit
-- [ ] The demo accounts listed above sign in on the hosted app, and their password is in the Canvas notes
-- [ ] No keys or passwords in the code: `git grep -nE "AIza[0-9A-Za-z_-]{30}|sk-[A-Za-z0-9_-]{20}|eyJhbGci"` returns nothing (Google keys, OpenAI keys, tokens such as Turso’s)
-- [ ] **Every link opened in a private / incognito window**: Figma, repository, hosted app, pipeline run, eval run, status board. If it asks you to log in there, the graders will hit the same wall.
-- [ ] The hosted app opened once shortly before grading (the free host sleeps when idle)
 
 ## What is still simulated
 
