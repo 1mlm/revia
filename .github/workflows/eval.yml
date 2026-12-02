@@ -1,5 +1,5 @@
-# Eval PROVE-01: runs the agent's "unlock only for the real owner" decision 5 times with the real AI provider,
-# writes the result to the run summary and posts it to the monitoring board.
+# Eval MATCH-01: runs the agent's "notify only when confident" decision 5 times with the real AI provider,
+# writes the result to the run summary and evals/results/, and posts it to the monitoring board.
 name: Eval (5 runs)
 
 on:
@@ -12,7 +12,7 @@ jobs:
   eval:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write   # commits evals/results/ back to the branch
       id-token: write   # GitHub OIDC token: lets the run post its result to the status board without a stored secret
     steps:
       - uses: actions/checkout@v5
@@ -21,7 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run eval PROVE-01 × 5
+      - name: Run eval MATCH-01 × 5
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -39,3 +39,10 @@ jobs:
         with:
           name: eval-results
           path: evals/results/
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evals/results
+          git commit -m "Eval MATCH-01: $(grep -o '[0-9]* / [0-9]* runs passed' evals/results/latest.md)" || exit 0
+          git push
