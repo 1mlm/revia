@@ -91,6 +91,8 @@ GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # MA
 
 The eval prints one line per run with the score of each candidate, then `Result: N / 5 runs passed`, and writes the same table to `evals/results/latest.md`. Report the number exactly as printed. An AI call that fails marks that run as failed, with the reason, and the eval carries on. The eval reports a score and does not fail the build when the score is low. The score goes to the status board.
 
+The latest result is in [evals/results/latest.md](evals/results/latest.md) and on the status board. It was produced on Vercel during a production deploy (`scripts/eval-on-deploy.mjs`), where the AI key is stored as a secret; that step only runs while the board has no result. To run it again from GitHub, add `GEMINI_API_KEY` as a repository secret and start the **Eval (5 runs)** workflow.
+
 ## The pipeline
 
 | Where | When it runs | What it does |
