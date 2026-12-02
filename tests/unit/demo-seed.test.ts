@@ -20,6 +20,14 @@ describe('demo seed', () => {
     expect(setup()).toContain('demo data already present');
   }, 60_000);
 
+  it('lets each demo account sign in with its username as the password', async () => {
+    const { db } = await import('@/db');
+    const { verifyPassword } = await import('@/lib/auth');
+    const users = await db.query.users.findMany();
+    expect(users).toHaveLength(4);
+    for (const u of users) expect(await verifyPassword(u.username, u.passHash)).toBe(true);
+  });
+
   it('seeds reports the matching agent agrees with', async () => {
     const { db, schema } = await import('@/db');
     const { runMatching } = await import('@/lib/matching');

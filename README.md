@@ -27,7 +27,7 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 | 1 | Figma prototype: https://www.figma.com/design/0ShKjWwSO0mxmlE8mpduYz | Figma → Share → "Anyone with the link can view" |
 | 2 | Public repository: https://github.com/1mlm/revia | GitHub |
 | 3 | Hosted app: https://revia-aui.vercel.app | Vercel (production, deployed by the pipeline) |
-| 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (41 tests) |
+| 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (42 tests) |
 | 5 | 5-run eval result: [evals/results/latest.md](evals/results/latest.md) and https://revia-aui.vercel.app/status | the 5 runs with every decision, and the pass count on the board |
 | 6 | Monitoring board: https://revia-aui.vercel.app/status | public, no login needed |
 | 7 | Notes for testing | [docs/TESTING.md](docs/TESTING.md): test accounts, sample inputs, scenarios |
@@ -36,7 +36,7 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 
 The hosted app runs in demo mode with made-up data already loaded. On the [sign-in page](https://revia-aui.vercel.app/login), tap an account under **Try a demo account**, or type the username and password.
 
-**Password for all of them:** `revia-demo-2026`
+These are fake accounts, so there is no secret to keep: **the password of each one is its username**.
 
 | Username | Who | What you find there |
 |---|---|---|
@@ -81,11 +81,11 @@ How the app copes with a free tier:
 
 | | Command | What it checks | Needs |
 |---|---|---|---|
-| Unit tests | `npm test` | 41 tests. 39 each check one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key, the KPI exclusions and the pay-after-check-in rule. 2 more load the demo data and check the matching agent agrees with it | nothing |
+| Unit tests | `npm test` | 42 tests. 39 each check one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key, the KPI exclusions and the pay-after-check-in rule. 3 more load the demo data and check sign-in and that the matching agent agrees with it | nothing |
 | Eval | `npm run eval` | **MATCH-01** run 5 times: criterion 1 of card 5 ("notify only when confident") from our *Evals for our agent stories* deliverable, on its typical test case. The report is read by the real AI, then scored against three found items. A run passes only if the real item scores at least 0.80 and leads the next best by at least 0.10. Prints `N / 5` and writes `evals/results/latest.md`. Known gap: the current scorer does not yet enforce that 0.10 lead when notifying, and does not yet meet the deliverable's edge and don't-know cases | an AI key |
 
 ```bash
-npm test                                   # 41 tests (also run in CI on every push)
+npm test                                   # 42 tests (also run in CI on every push)
 GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # MATCH-01 × 5
 ```
 
@@ -97,7 +97,7 @@ The latest result is in [evals/results/latest.md](evals/results/latest.md) and o
 
 | Where | When it runs | What it does |
 |---|---|---|
-| `ci.yml` · **CI/CD** (GitHub Actions) | every push and pull request | `npm ci` → typecheck → 41 tests (a JUnit report is attached to the run) → `next build`. On `main`, the **deploy** job then waits until the production app's `/api/health` reports this commit, so the run turns green only once the new version is live. |
+| `ci.yml` · **CI/CD** (GitHub Actions) | every push and pull request | `npm ci` → typecheck → 42 tests (a JUnit report is attached to the run) → `next build`. On `main`, the **deploy** job then waits until the production app's `/api/health` reports this commit, so the run turns green only once the new version is live. |
 | **Vercel** (Git integration) | every push to `main` | Before building, Vercel's Ignored Build Step ([scripts/vercel-wait-for-ci.mjs](scripts/vercel-wait-for-ci.mjs)) waits for this commit's **Typecheck, unit tests, build** check on GitHub and **skips the deploy unless it passed**. The build itself runs `npm test`, applies the database migrations, then `next build`, and Vercel promotes it to production. No manual step. |
 | `eval.yml` · **Eval (5 runs)** (GitHub Actions) | manually (Actions → Eval (5 runs) → Run workflow) | runs MATCH-01 × 5 against the real Gemini model, writes the table to the run summary, commits and uploads the results and posts them to the status board. It authenticates to the board with GitHub's OIDC token, so no board secret is stored. |
 | Vercel Cron (`vercel.json`) | every day 03:41 UTC | calls `/api/cron`: re-runs matching for every searching report (day 3 and day 7 widening), releases courier escrows after 48 h, deletes expired live locations and old metrics |

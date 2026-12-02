@@ -2,14 +2,14 @@
 // Accounts are re-asserted on each deploy. Items and reports are inserted once and then left as people use them.
 // Never touches the monitoring tables: both KPIs on /status only ever show real measurements.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, scryptSync } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = p => JSON.parse(readFileSync(path.join(root, p), 'utf8'));
-// Hash of the demo password printed in the README (the password itself is not in the code).
-const PASS_HASH = 'scrypt$43c5e52e955be9b8e1413ab49e2abff9$ca5ed14d1eea2c729181f1f01424426f788751e8cac91ce0e9357805621d236b5a0b4a727c8c8d7b521cc85b1ee4ff1a936e75875e7dbac2f9ba2e8c44d55b62';
+// Demo accounts only: each one signs in with its own username as the password.
+const hashOf = (pw, salt = randomBytes(16)) => `scrypt$${salt.toString('hex')}$${scryptSync(pw, salt, 64).toString('hex')}`;
 const H = 3600e3, D = 24 * H;
 const WEIGHTS = [0.35, 0.2, 0.15, 0.2, 0.1]; // category, colour, brand, place, time (same as src/lib/matching.ts)
 
@@ -29,7 +29,7 @@ export async function seedDemo(client, { storageDriver = 'local', storageDir = '
     await client.execute({
       sql: `INSERT INTO users (id,username,name,pass_hash,role,point_id,venue_name,home_city_id,karma,failed_proofs,flagged,created_at) VALUES (?,?,?,?,?,?,?,?,0,0,0,?)
             ON CONFLICT(username) DO UPDATE SET name=excluded.name, pass_hash=excluded.pass_hash, role=excluded.role, point_id=excluded.point_id, venue_name=excluded.venue_name, home_city_id=excluded.home_city_id, failed_proofs=0, flagged=0`,
-      args: [`demo-${a.username}`, a.username, a.name, PASS_HASH, a.role, a.pointId, a.venueName, a.homeCityId, now - 40 * D]
+      args: [`demo-${a.username}`, a.username, a.name, hashOf(a.username), a.role, a.pointId, a.venueName, a.homeCityId, now - 40 * D]
     });
     ids[a.username] = (await client.execute({ sql: 'SELECT id FROM users WHERE username=?', args: [a.username] })).rows[0].id;
     await client.execute({ sql: 'DELETE FROM counters WHERE key=?', args: [`login:${a.username}`] });
