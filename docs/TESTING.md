@@ -6,7 +6,7 @@
 **Please use test items only.** This demo runs on a free AI tier (Gemini), whose inputs the provider may use and review. Each account can use the AI 40 times a day. After that, or when the free tier is busy, the app asks you to fill in the details by hand and keeps working.
 
 ## How accounts work
-- **Demo accounts are already loaded** on the hosted app. On the sign-in page, tap one under **Try a demo account** (no password), or type it with the password `revia-demo-2026`.
+- **Demo accounts are already loaded** on the hosted app. On the sign-in page, tap one under **Try a demo account** (no password), or type its username as both username and password.
 - You can also create your own **Member** account on `/register`. Point staff need the `STAFF_INVITE_CODE` set on the server.
 - After 5 wrong passwords, a username is blocked for 15 minutes. After 5 wrong handover codes, the account is blocked from trying codes for 15 minutes.
 
@@ -14,10 +14,10 @@
 
 | # | Role | Username | Password | Set up as |
 |---|---|---|---|---|
-| 1 | Member: **owner** | `revia.owner` | `revia-demo-2026` | home city **Ifrane**, 9 reports at different stages |
-| 2 | Member: **finder** | `revia.finder` | `revia-demo-2026` | home city **Ifrane**, 14 logged items |
-| 3 | **Point staff** | `revia.staff` | `revia-demo-2026` | point: AUI Campus Security |
-| 4 | **Venue manager** | `revia.venue` | `revia-demo-2026` | venue: ONCF stations |
+| 1 | Member: **owner** | `revia.owner` | same as username | home city **Ifrane**, 9 reports at different stages |
+| 2 | Member: **finder** | `revia.finder` | same as username | home city **Ifrane**, 14 logged items |
+| 3 | **Point staff** | `revia.staff` | same as username | point: AUI Campus Security |
+| 4 | **Venue manager** | `revia.venue` | same as username | venue: ONCF stations |
 
 Quick checks on the loaded data: prove ownership of `LR-DEMO-WALLET` (*green sticker with a white cedar tree, small gold snap on the card pocket*), and as staff release the paid phone with code `482913`. For the steps below, use two browsers, or one normal window and one private window.
 
