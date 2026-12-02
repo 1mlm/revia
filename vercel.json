@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "node scripts/vercel-wait-for-ci.mjs",
-  "buildCommand": "npm test && node scripts/ensure-db.mjs && next build",
+  "buildCommand": "npm test && node scripts/ensure-db.mjs && node scripts/eval-on-deploy.mjs && next build",
   "regions": ["cdg1"],
   "crons": [{ "path": "/api/cron", "schedule": "41 3 * * *" }]
 }
