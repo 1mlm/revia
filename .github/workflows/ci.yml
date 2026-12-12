@@ -1,5 +1,6 @@
 # CI/CD: on every push and pull request, typecheck + unit tests + build.
-# On a push to main, if all of that passes, deploy to Vercel automatically (no manual step).
+# On a push to main, Vercel deploys the commit once this workflow's tests pass (no manual step),
+# and the deploy job below waits until the new commit answers on /api/health.
 name: CI/CD
 
 on:
@@ -39,56 +40,23 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
 
   deploy:
-    name: Deploy to production (Vercel)
+    name: Production deploy (Vercel) is live
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    environment:
+      name: production
+      url: ${{ vars.APP_URL || 'https://revia-aui.vercel.app' }}
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      APP_URL: ${{ vars.APP_URL }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
-      GIT_COMMIT: ${{ github.sha }}
-      NEXT_TELEMETRY_DISABLED: 1
+      APP_URL: ${{ vars.APP_URL || 'https://revia-aui.vercel.app' }}
     steps:
-      - name: Check deploy settings
-        id: cfg
+      # Vercel builds main only after this workflow's test job passed for the same commit
+      # (scripts/vercel-wait-for-ci.mjs). This job waits until that build is live.
+      - name: Wait until /api/health reports this commit
         run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ] || [ -z "$APP_URL" ] || [ -z "$DATABASE_URL" ]; then
-            echo "::notice title=Deploy skipped::Set VERCEL_TOKEN, DATABASE_URL, DATABASE_AUTH_TOKEN (secrets) and VERCEL_ORG_ID, VERCEL_PROJECT_ID, APP_URL (variables) to turn on automatic deployment (see docs/DEPLOY.md)."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v4
-        if: steps.cfg.outputs.ready == 'true'
-      - uses: actions/setup-node@v4
-        if: steps.cfg.outputs.ready == 'true'
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install
-        if: steps.cfg.outputs.ready == 'true'
-        run: npm ci
-      - name: Migrate the production database
-        if: steps.cfg.outputs.ready == 'true'
-        run: node scripts/ensure-db.mjs
-      - name: Build and deploy with the Vercel CLI
-        if: steps.cfg.outputs.ready == 'true'
-        run: |
-          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
-      - name: Wait until the new version answers
-        if: steps.cfg.outputs.ready == 'true'
-        run: |
-          for i in $(seq 1 20); do
+          for i in $(seq 1 60); do
             body=$(curl -fsS "$APP_URL/api/health" || true)
-            echo "$body"
-            if echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA::7}\""; then echo "Deployed ${GITHUB_SHA::7}"; exit 0; fi
-            sleep 10
+            if echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA::7}\""; then echo "$body"; echo "Deployed ${GITHUB_SHA::7} to $APP_URL"; exit 0; fi
+            sleep 15
           done
-          echo "The new version did not come up in time"; exit 1
+          echo "$body"; echo "The new version did not go live within 15 minutes"; exit 1

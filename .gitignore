@@ -14,3 +14,4 @@ data/test*.db*
 data/kpi.db*
 storage-gem/
 data/gem.db*
+.vercel

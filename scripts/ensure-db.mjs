@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 process.chdir(root);
 
 // 1) .env bootstrap
-if (!existsSync('.env') && !existsSync('.env.local')) {
+if (!process.env.VERCEL && !process.env.CI && !existsSync('.env') && !existsSync('.env.local')) {
   copyFileSync('.env.example', '.env');
   const s = readFileSync('.env', 'utf8')
     .replace(/^SESSION_SECRET=.*$/m, `SESSION_SECRET=${randomBytes(32).toString('hex')}`)
@@ -20,14 +20,15 @@ if (!existsSync('.env') && !existsSync('.env.local')) {
   writeFileSync('.env', s);
   console.log('[revia] created .env with fresh secrets. Open it to add OPENAI_API_KEY or GEMINI_API_KEY.');
 }
-const env = Object.fromEntries((existsSync('.env.local') ? readFileSync('.env.local', 'utf8') : readFileSync('.env', 'utf8'))
+const envFile = existsSync('.env.local') ? '.env.local' : existsSync('.env') ? '.env' : null;
+const env = Object.fromEntries((envFile ? readFileSync(envFile, 'utf8') : '')
   .split('\n').filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
-const url = process.env.DATABASE_URL || env.DATABASE_URL || 'file:./data/revia.db';
+const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || env.DATABASE_URL || 'file:./data/revia.db';
 mkdirSync('data', { recursive: true });
 mkdirSync(env.STORAGE_DIR || process.env.STORAGE_DIR || 'storage', { recursive: true });
 
 // 2) migrations
-const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || env.DATABASE_AUTH_TOKEN || undefined });
+const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || env.DATABASE_AUTH_TOKEN || undefined });
 await migrate(drizzle(client), { migrationsFolder: './drizzle' });
 
 // 3) seed geography (idempotent upserts; never seeds items or reports)
