@@ -2,7 +2,7 @@
  * REVIA database schema (SQLite via libSQL, managed with Drizzle).
  * Found items and their sealed details live in separate tables; no public route ever selects from them.
  */
-import { sqliteTable, text, integer, real, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, blob, text, integer, real, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 
 const now = () => Date.now();
 
@@ -297,4 +297,13 @@ export const counters = sqliteTable('counters', {
   key: text('key').primaryKey(),
   count: integer('count').notNull().default(0),
   resetAt: integer('reset_at').notNull(),
+});
+
+/** STORAGE_DRIVER=db: private uploads kept in the database itself (no extra storage account needed for a demo). */
+export const files = sqliteTable('files', {
+  key: text('key').primaryKey(),
+  mime: text('mime').notNull(),
+  size: integer('size').notNull(),
+  data: blob('data', { mode: 'buffer' }).notNull(),
+  createdAt: integer('created_at').notNull(),
 });
