@@ -1,0 +1,35 @@
+{
+  "eval": "MATCH-01",
+  "passCount": 5,
+  "runs": 5,
+  "model": "gemini:gemini-3.5-flash-lite",
+  "commit": "1a89c0d",
+  "at": "2026-12-12T20:28:05.127Z",
+  "results": [
+    {
+      "run": 1,
+      "passed": true,
+      "detail": "AUI-4821 1.00 · AUI-4817 0.40 · AUI-4815 0.39"
+    },
+    {
+      "run": 2,
+      "passed": true,
+      "detail": "AUI-4821 1.00 · AUI-4817 0.40 · AUI-4815 0.39"
+    },
+    {
+      "run": 3,
+      "passed": true,
+      "detail": "AUI-4821 1.00 · AUI-4817 0.40 · AUI-4815 0.39"
+    },
+    {
+      "run": 4,
+      "passed": true,
+      "detail": "AUI-4821 1.00 · AUI-4817 0.40 · AUI-4815 0.39"
+    },
+    {
+      "run": 5,
+      "passed": true,
+      "detail": "AUI-4821 1.00 · AUI-4817 0.40 · AUI-4815 0.39"
+    }
+  ]
+}
