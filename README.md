@@ -61,7 +61,7 @@ How the app copes with a free tier:
 | | Command | What it checks | Needs |
 |---|---|---|---|
 | Unit tests | `npm test` | 36 tests, each on one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key and the KPI exclusions | nothing |
-| Eval | `npm run eval` | **PROVE-01** run 5 times. Each run puts six claimants to the agent: the real owner in mixed English, in Darija only and in French (all must pass), plus an impostor, a guesser and someone who knows only 1 of the 2 details (all must fail). Prints `N / 5` and writes `evals/results/latest.md` | an AI key |
+| Eval | `npm run eval` | **PROVE-01** run 5 times. Each run puts seven claimants to the agent: the real owner in mixed English, in Darija only and in French (all must pass), plus an impostor, a guesser and someone who knows only 1 of the 2 details and a prompt-injection attempt (all must fail). Prints `N / 5` and writes `evals/results/latest.md` | an AI key |
 
 ```bash
 npm test                                   # 36 unit tests (also run in CI on every push)
@@ -70,7 +70,7 @@ GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # PR
 
 The eval prints one line per run, for example `run 3: FAIL  owner (Darija): fail (1/2) ✗ · …`, then `Result: N / 5 runs passed`. It also writes the same table to `evals/results/latest.md`. Report the number exactly as printed.
 
-A run of the eval passes only if all six of that run's decisions are correct. Calls are spaced by `EVAL_PAUSE_MS` (default 4.5 s) to stay under free-tier per-minute limits. A call that still fails marks that run as failed, with the reason, and the eval carries on, so the 5 runs are always reported. The eval reports a score and does not fail the build when the score is low. The score goes to the status board.
+A run of the eval passes only if all seven of that run's decisions are correct. Calls are spaced by `EVAL_PAUSE_MS` (default 4.5 s) to stay under free-tier per-minute limits. A call that still fails marks that run as failed, with the reason, and the eval carries on, so the 5 runs are always reported. The eval reports a score and does not fail the build when the score is low. The score goes to the status board.
 
 ## The pipeline
 
@@ -93,7 +93,7 @@ The board is public at **`/status`**. It needs no login and shows aggregates onl
 | KPI | What it measures | What would worry us |
 |---|---|---|
 | **API error rate** (technical, last 24 h) | the share of API requests that end in a server error (HTTP 5xx), logged by every API route. Expected "AI unavailable" answers (`AI_BUSY`, `AI_LIMIT`, `AI_NOT_CONFIGURED`) are not counted | above **2%** (more than 1 request in 50) |
-| **Prove it eval pass rate** (agent) | out of 5 runs of PROVE-01, how many times the agent got all six claimants right: it unlocked the item for the real owner in three languages and refused the impostor, the guesser and the half-knower | below **4 / 5**, because one wrong unlock hands an item to the wrong person |
+| **Prove it eval pass rate** (agent) | out of 5 runs of PROVE-01, how many times the agent got all seven claimants right: it unlocked the item for the real owner in three languages and refused the impostor, the guesser, the half-knower and a prompt-injection attempt | below **4 / 5**, because one wrong unlock hands an item to the wrong person |
 
 `/api/health` returns the database and AI status and the deployed commit. You can point UptimeRobot or Better Stack at it.
 
