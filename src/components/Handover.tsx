@@ -89,7 +89,8 @@ export default function Handover({ reportId, onChange }: { reportId: string; onC
         <Breakdown q={{ ...d.options[mode].quote, tip: d.options[mode].quote.free ? 0 : tip, total: d.options[mode].quote.fee + d.options[mode].quote.extra + (d.options[mode].quote.free ? 0 : tip) }} />
         <div className="row">
           <button className="btn ghost" disabled={busy} onClick={() => act({ action: 'choose', mode, tipMad: tip, proxyName: proxy || undefined, destPointId: d.options![mode].dest?.id }, 'Handover saved')}>Save choice</button>
-          {h?.escrowState === 'UNPAID' && h.mode === mode && <button className="btn" disabled={busy} onClick={() => act({ action: 'pay' }, h.totalMad > 0 ? 'Payment held in escrow' : 'Handover confirmed')}>{h.totalMad > 0 ? `Pay ${mad(h.totalMad)} into escrow` : 'Confirm (free)'}</button>}
+          {h?.escrowState === 'UNPAID' && h.mode === mode && d.item.heldByFinder && mode !== 'SAFE_SPOT' && <div className="small mut">You can pay once the finder drops the item at {d.item.point.name}. We'll keep your choice.</div>}
+          {h?.escrowState === 'UNPAID' && h.mode === mode && !(d.item.heldByFinder && mode !== 'SAFE_SPOT') && <button className="btn" disabled={busy} onClick={() => act({ action: 'pay' }, h.totalMad > 0 ? 'Payment held in escrow' : 'Handover confirmed')}>{h.totalMad > 0 ? `Pay ${mad(h.totalMad)} into escrow` : 'Confirm (free)'}</button>}
         </div>
         <div className="tiny mut">Payments: {d.provider}. Funds are released only when a person scans your code.</div>
       </>}
