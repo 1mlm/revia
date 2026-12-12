@@ -2,6 +2,26 @@
 
 *What's lost in Morocco finds its way home.* CSC 4307 Agile Software Engineering · Al Akhawayn University · team **The VibeCoders**.
 
+## Demo accounts
+
+The hosted app runs in demo mode with made-up data already loaded. On the [sign-in page](https://revia-aui.vercel.app/login), tap an account under **Try a demo account**, or type the username and password.
+
+**Password for all of them:** `revia-demo-2026`
+
+| Username | Who | What you find there |
+|---|---|---|
+| `revia.owner` | Mehdi, lost things | reports searching, waiting for proof, verified, paid (with a handover code) and returned |
+| `revia.finder` | Salma, found things | 14 logged items, chat messages, karma |
+| `revia.staff` | Point staff, AUI Campus Security | items to check in, sealed details, one handover to release |
+| `revia.venue` | ONCF venue manager | station dashboard: custody, returns, revenue |
+
+**Things to try**
+
+- **Prove it** (as owner): open report `LR-DEMO-WALLET` and describe *a green sticker with a white cedar tree, and a small gold snap on the card pocket*. `LR-DEMO-EARBUDS` is a second one: *a green stripe and a small green dot under it*.
+- **Release an item** (as staff): *Point desk*, type the code `482913`.
+
+Accounts are reset on every deploy. There is no demo admin account on a public link. Please use test items only.
+
 ## What it does
 
 REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and on ONCF train stations.
@@ -27,7 +47,7 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 | 1 | Figma prototype: https://www.figma.com/design/0ShKjWwSO0mxmlE8mpduYz | Figma → Share → "Anyone with the link can view" |
 | 2 | Public repository: https://github.com/1mlm/revia | GitHub |
 | 3 | Hosted app: https://revia-aui.vercel.app | Vercel (production, deployed by the pipeline) |
-| 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (39 tests) |
+| 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (41 tests) |
 | 5 | 5-run eval result: [evals/results/latest.md](evals/results/latest.md) and https://revia-aui.vercel.app/status | the 5 runs with every decision, and the pass count on the board |
 | 6 | Monitoring board: https://revia-aui.vercel.app/status | public, no login needed |
 | 7 | Notes for testing | [docs/TESTING.md](docs/TESTING.md): test accounts, sample inputs, scenarios |
@@ -61,11 +81,11 @@ How the app copes with a free tier:
 
 | | Command | What it checks | Needs |
 |---|---|---|---|
-| Unit tests | `npm test` | 39 tests, each on one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key, the KPI exclusions and the pay-after-check-in rule | nothing |
+| Unit tests | `npm test` | 41 tests. 39 each check one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key, the KPI exclusions and the pay-after-check-in rule. 2 more load the demo data and check the matching agent agrees with it | nothing |
 | Eval | `npm run eval` | **MATCH-01** run 5 times: criterion 1 of card 5 ("notify only when confident") from our *Evals for our agent stories* deliverable, on its typical test case. The report is read by the real AI, then scored against three found items. A run passes only if the real item scores at least 0.80 and leads the next best by at least 0.10. Prints `N / 5` and writes `evals/results/latest.md`. Known gap: the current scorer does not yet enforce that 0.10 lead when notifying, and does not yet meet the deliverable's edge and don't-know cases | an AI key |
 
 ```bash
-npm test                                   # 39 unit tests (also run in CI on every push)
+npm test                                   # 41 tests (also run in CI on every push)
 GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # MATCH-01 × 5
 ```
 
@@ -75,7 +95,7 @@ The eval prints one line per run with the score of each candidate, then `Result:
 
 | Where | When it runs | What it does |
 |---|---|---|
-| `ci.yml` · **CI/CD** (GitHub Actions) | every push and pull request | `npm ci` → typecheck → 39 unit tests (a JUnit report is attached to the run) → `next build`. On `main`, the **deploy** job then waits until the production app's `/api/health` reports this commit, so the run turns green only once the new version is live. |
+| `ci.yml` · **CI/CD** (GitHub Actions) | every push and pull request | `npm ci` → typecheck → 41 tests (a JUnit report is attached to the run) → `next build`. On `main`, the **deploy** job then waits until the production app's `/api/health` reports this commit, so the run turns green only once the new version is live. |
 | **Vercel** (Git integration) | every push to `main` | Before building, Vercel's Ignored Build Step ([scripts/vercel-wait-for-ci.mjs](scripts/vercel-wait-for-ci.mjs)) waits for this commit's **Typecheck, unit tests, build** check on GitHub and **skips the deploy unless it passed**. The build itself runs `npm test`, applies the database migrations, then `next build`, and Vercel promotes it to production. No manual step. |
 | `eval.yml` · **Eval (5 runs)** (GitHub Actions) | manually (Actions → Eval (5 runs) → Run workflow) | runs MATCH-01 × 5 against the real Gemini model, writes the table to the run summary, commits and uploads the results and posts them to the status board. It authenticates to the board with GitHub's OIDC token, so no board secret is stored. |
 | Vercel Cron (`vercel.json`) | every day 03:41 UTC | calls `/api/cron`: re-runs matching for every searching report (day 3 and day 7 widening), releases courier escrows after 48 h, deletes expired live locations and old metrics |
@@ -123,10 +143,10 @@ docs/               DEPLOY.md (setup), TESTING.md (notes for graders)
 ## Before submitting on Canvas
 
 - [ ] Team names filled in above, and the Figma link set to "Anyone with the link can view"
-- [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 39 passed
+- [ ] The latest CI/CD run on `main` is green and its "Unit tests" report shows 41 passed
 - [ ] The eval was run on GitHub with the real Gemini key, and the score is copied **exactly as reported** (even if it is below 4 / 5)
 - [ ] `/status` shows both KPIs, and `/api/health` shows `"ok":true` and the latest commit
-- [ ] The 3 test accounts exist on the hosted app and are filled in [docs/TESTING.md](docs/TESTING.md) (passwords go in Canvas only, not in the repository)
+- [ ] The demo accounts listed above sign in on the hosted app, and their password is in the Canvas notes
 - [ ] No keys or passwords in the code: `git grep -nE "AIza[0-9A-Za-z_-]{30}|sk-[A-Za-z0-9_-]{20}|eyJhbGci"` returns nothing (Google keys, OpenAI keys, tokens such as Turso’s)
 - [ ] **Every link opened in a private / incognito window**: Figma, repository, hosted app, pipeline run, eval run, status board. If it asks you to log in there, the graders will hit the same wall.
 - [ ] The hosted app opened once shortly before grading (the free host sleeps when idle)

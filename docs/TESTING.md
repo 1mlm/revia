@@ -5,23 +5,21 @@
 
 **Please use test items only.** This demo runs on a free AI tier (Gemini), whose inputs the provider may use and review. Each account can use the AI 40 times a day. After that, or when the free tier is busy, the app asks you to fill in the details by hand and keeps working.
 
-## How accounts work (from the code)
-- There are **no pre-made accounts**: the database starts with reference data only. Every account is created on the **Create account** page (`/register`).
-- **Member:** the normal account. One member account can both report losses and log found items.
-- **Point staff:** choose "Point staff", enter the `STAFF_INVITE_CODE` set on the server and pick the REVIA Point. Staff see the items at their point, can read and edit the sealed details, check items in and release them with the owner's code.
-- **Admin:** needs `ADMIN_INVITE_CODE`. Admins handle disputes and flagged accounts. We do not hand out admin access for testing.
+## How accounts work
+- **Demo accounts are already loaded** on the hosted app. On the sign-in page, tap one under **Try a demo account** (no password), or type it with the password `revia-demo-2026`.
+- You can also create your own **Member** account on `/register`. Point staff need the `STAFF_INVITE_CODE` set on the server.
 - After 5 wrong passwords, a username is blocked for 15 minutes. After 5 wrong handover codes, the account is blocked from trying codes for 15 minutes.
 
 ## Test accounts
-These exist on the hosted app. The passwords are in the Canvas submission notes, never in the repository.
 
 | # | Role | Username | Password | Set up as |
 |---|---|---|---|---|
-| 1 | Member: **owner** | `revia.owner` | in the Canvas notes | home city **Ifrane** |
-| 2 | Member: **finder** | `revia.finder` | in the Canvas notes | home city **Ifrane** |
-| 3 | **Point staff** at **AUI Campus Security** | `revia.staff` | in the Canvas notes | point: AUI Campus Security |
+| 1 | Member: **owner** | `revia.owner` | `revia-demo-2026` | home city **Ifrane**, 9 reports at different stages |
+| 2 | Member: **finder** | `revia.finder` | `revia-demo-2026` | home city **Ifrane**, 14 logged items |
+| 3 | **Point staff** | `revia.staff` | `revia-demo-2026` | point: AUI Campus Security |
+| 4 | **Venue manager** | `revia.venue` | `revia-demo-2026` | venue: ONCF stations |
 
-You can also create your own Member account. For the steps below, use two browsers, or one normal window and one private window.
+Quick checks on the loaded data: prove ownership of `LR-DEMO-WALLET` (*green sticker with a white cedar tree, small gold snap on the card pocket*), and as staff release the paid phone with code `482913`. For the steps below, use two browsers, or one normal window and one private window.
 
 ## Scenarios
 
