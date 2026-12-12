@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      checks: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -28,16 +27,9 @@ jobs:
       - run: npm run typecheck
       - name: Unit tests
         run: npx vitest run --reporter=verbose --reporter=junit --outputFile=test-results.xml
-      - name: Unit test table in the run summary
+      - name: Unit test results (run summary + annotation)
         if: always()
         run: node scripts/junit-summary.mjs test-results.xml
-      - name: Test report
-        if: always()
-        uses: dorny/test-reporter@v2
-        with:
-          name: Unit tests
-          path: test-results.xml
-          reporter: java-junit
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
