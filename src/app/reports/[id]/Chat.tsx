@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { api, fmtTime } from './api';
+import { api, fmtTime } from '@/components/api';
+import { CONTROL_CLASS, Notice, Panel, Pill, Spinner } from '@/components/ui';
+import { Button } from '@/shadcn/ui/button';
+import { cn } from '@/shadcn/utils';
 
 type Msg = { id: number; from: string; mine: boolean; text: string; blocked: boolean; reason: string | null; at: number };
 const LANGS = [['darija', 'Darija'], ['french', 'FR'], ['arabic', 'عربي'], ['english', 'EN']] as const;
@@ -25,21 +28,20 @@ export default function Chat({ reportId }: { reportId: string }) {
   };
   if (!d) return null;
   return (
-    <div className="card col" style={{ gap: 10 }}>
-      <div className="row"><div className="ct">Chat</div><span className="chip ghost right">You are {d.me}</span></div>
-      <div className="chatbox" ref={box}>
-        {!d.messages.length && <div className="tiny mut" style={{ margin: 'auto' }}>Say hello and agree on the handover. Phone numbers, emails, addresses, sealed details and payments outside REVIA are blocked.</div>}
+    <Panel title="Chat" emoji="chat" action={<Pill tone="lilac">You are {d.me}</Pill>}>
+      <div className="flex h-72 flex-col gap-2 overflow-auto rounded-2xl bg-muted/50 p-3" ref={box}>
+        {!d.messages.length && <p className="m-auto text-center text-xs text-muted-foreground">Say hello and agree on the handover. Phone numbers, emails, addresses, sealed details and payments outside REVIA are blocked.</p>}
         {d.messages.map(m => (
-          <div key={m.id} className={`msg ${m.mine ? 'me' : 'them'} ${m.blocked ? 'blocked' : ''}`}>
-            <div className="who">{m.mine ? 'You' : m.from} · {fmtTime(m.at)}</div>
+          <div key={m.id} className={cn('max-w-[80%] rounded-2xl px-3 py-2 text-sm', m.mine ? 'self-end rounded-br-sm bg-primary text-primary-foreground' : 'self-start rounded-bl-sm bg-card', m.blocked && 'bg-red-100 text-red-900')}>
+            <div className="text-xs font-semibold opacity-75">{m.mine ? 'You' : m.from} · {fmtTime(m.at)}</div>
             <div>{m.text}</div>
-            {m.blocked && <div className="tiny" style={{ marginTop: 4, fontStyle: 'normal', fontWeight: 700 }}>Not delivered: {m.reason}</div>}
-            {!m.blocked && <div className="row tiny" style={{ gap: 6, marginTop: 4, opacity: .85 }}>{LANGS.map(([k, l]) => <button key={k} onClick={() => translate(m, k)} style={{ fontWeight: 700, textDecoration: 'underline' }}>{l}</button>)}</div>}
-            {tr[m.id] && <div className="tiny" style={{ marginTop: 4, fontStyle: 'italic' }}>{tr[m.id]}</div>}
+            {m.blocked && <div className="mt-1 text-xs font-semibold">Not delivered: {m.reason}</div>}
+            {!m.blocked && <div className="mt-1 flex gap-2 text-xs opacity-80">{LANGS.map(([k, l]) => <button key={k} className="font-semibold underline" onClick={() => translate(m, k)}>{l}</button>)}</div>}
+            {tr[m.id] && <div className="mt-1 text-xs opacity-90">{tr[m.id]}</div>}
           </div>))}
       </div>
-      {note && <div className="notice red small"><div><div className="h">Message blocked</div>{note}</div></div>}
-      {d.open ? <div className="row"><input className="inp" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Write a message…" maxLength={1000} /><button className="btn" onClick={send} disabled={busy}>{busy ? <span className="spin" /> : 'Send'}</button></div> : <div className="notice teal small">The item was returned. This chat is closed.</div>}
-    </div>
+      {note && <Notice tone="red" title="Message blocked">{note}</Notice>}
+      {d.open ? <div className="flex gap-2"><input className={CONTROL_CLASS} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Write a message…" maxLength={1000} /><Button className="h-10" onClick={send} disabled={busy}>{busy ? <Spinner /> : 'Send'}</Button></div> : <Notice>The item was returned. This chat is closed.</Notice>}
+    </Panel>
   );
 }
