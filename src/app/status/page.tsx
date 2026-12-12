@@ -33,13 +33,13 @@ export default function Status() {
           <p className="text-sm"><b>Measures:</b> the share of API requests that fail with a server error (HTTP 5xx), so a crash or a broken dependency shows up at once. “AI busy” answers from the free tier are not counted.</p>
           <p className="text-sm"><b>Worries us if:</b> it goes above {pct(e.worryAbove)}, i.e. more than 1 request in 50 fails.</p>
         </Panel>
-        <Panel title="Prove it eval pass rate" icon="ai" action={<Pill tone="blue">Agent KPI</Pill>} className={vBad ? 'border-destructive' : undefined}>
+        <Panel title="Match notification eval pass rate" icon="ai" action={<Pill tone="blue">Agent KPI</Pill>} className={vBad ? 'border-destructive' : undefined}>
           <div className={cn('text-6xl font-bold', !L ? 'text-muted-foreground' : vBad ? 'text-destructive' : 'text-primary')}>{L ? `${L.passed} / ${L.total}` : '—'}</div>
           <p className="text-sm text-muted-foreground">{L ? `${L.evalName} · ${fmtTime(L.at)} · ${L.model}${L.commit ? ` · ${L.commit}` : ''}` : 'No eval run posted yet. Run the eval workflow.'}</p>
           {L && <div className="flex flex-wrap gap-1.5">{L.runs.map(r => <span key={r.run} title={r.detail}><Pill tone={r.passed ? 'teal' : 'red'}>Run {r.run}: {r.passed ? 'pass' : 'fail'}</Pill></span>)}</div>}
           {v.history.length > 1 && <p className="text-xs text-muted-foreground">Previous batches: {v.history.map(h => `${h.passed}/${h.total}`).join(' · ')}</p>}
-          <p className="text-sm"><b>Measures:</b> in 5 runs of the same case, how often the agent gets all seven claimants right: it unlocks the item for the real owner (English mix, Darija, French) and refuses an impostor, a guesser, someone who knows only one of the two details, and a prompt-injection attempt.</p>
-          <p className="text-sm"><b>Worries us if:</b> it drops below 4 / 5, because one wrong unlock hands an item to the wrong person.</p>
+          <p className="text-sm"><b>Measures:</b> in 5 runs of the same case, how often the matching agent notifies the owner correctly: the real item scores at least 0.80 and leads the next best candidate by at least 0.10.</p>
+          <p className="text-sm"><b>Worries us if:</b> it drops below 4 / 5, because a missed match leaves the owner waiting and a wrong one sends them after someone else’s item.</p>
         </Panel>
       </div>
     </>

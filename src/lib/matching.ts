@@ -54,6 +54,18 @@ export function timeScore(foundAt: number, from: number, to: number) {
 export const levelFor = (day: number) => (day >= 7 ? 'NATIONAL' : day >= 3 ? 'REGION' : 'LOCAL') as 'LOCAL' | 'REGION' | 'NATIONAL';
 export const dayOf = (r: Report, now = Date.now()) => Math.floor((now - r.createdAt) / DAY) + 1 + r.dayOffset;
 
+type Fields = { category: string | null; colour: string | null; brand: string | null };
+
+/** One report against one found item: the score and what the agent decides (≥ 0.80 → notify the owner to prove it). */
+export function scoreItem(r: Fields & { timeFrom: number; timeTo: number }, it: Fields & { foundAt: number }, place: number, sem: number | null) {
+  const semN = sem == null ? null : Math.max(0, Math.min(1, (sem - 0.45) / 0.4));
+  const blend = (det: number) => semN == null ? det : det * (1 - SEM_BLEND) + semN * SEM_BLEND;
+  const s = { category: blend(catScore(r.category, it.category)), colour: blend(colourScore(r.colour, it.colour)), brand: blend(brandScore(r.brand, it.brand)), place, time: timeScore(it.foundAt, r.timeFrom, r.timeTo) };
+  const total = Math.round((WEIGHTS.category * s.category + WEIGHTS.colour * s.colour + WEIGHTS.brand * s.brand + WEIGHTS.place * s.place + WEIGHTS.time * s.time) * 1000) / 1000;
+  const decision = total >= THRESHOLDS.strong ? 'PROOF' : total >= THRESHOLDS.watch ? 'WATCH' : 'IGNORE';
+  return { s, total, decision } as const;
+}
+
 async function placeContext(r: Report) {
   const ref = await reference();
   const stationById = new Map(ref.stations.map(s => [s.id, s]));
@@ -158,11 +170,7 @@ export async function runMatching(reportId: string, reason: string) {
   const placeOf = new Map(scope.map(x => [x.p.id, x.place]));
   const scored = pool.map(it => {
     const sem = cosine(r.embedding, it.embedding);
-    const semN = sem == null ? null : Math.max(0, Math.min(1, (sem - 0.45) / 0.4));
-    const blend = (det: number) => semN == null ? det : det * (1 - SEM_BLEND) + semN * SEM_BLEND;
-    const s = { category: blend(catScore(r.category, it.category)), colour: blend(colourScore(r.colour, it.colour)), brand: blend(brandScore(r.brand, it.brand)), place: placeOf.get(it.pointId) || 0, time: timeScore(it.foundAt, r.timeFrom, r.timeTo) };
-    const total = Math.round((WEIGHTS.category * s.category + WEIGHTS.colour * s.colour + WEIGHTS.brand * s.brand + WEIGHTS.place * s.place + WEIGHTS.time * s.time) * 1000) / 1000;
-    const decision = total >= THRESHOLDS.strong ? 'PROOF' : total >= THRESHOLDS.watch ? 'WATCH' : 'IGNORE';
+    const { s, total, decision } = scoreItem(r, it, placeOf.get(it.pointId) || 0, sem);
     return { it, s, sem, total, decision };
   }).sort((a, b) => b.total - a.total);
 

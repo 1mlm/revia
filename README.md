@@ -62,16 +62,14 @@ How the app copes with a free tier:
 | | Command | What it checks | Needs |
 |---|---|---|---|
 | Unit tests | `npm test` | 39 tests, each on one deterministic function: fees and splits, match scores, widening levels, distances, ONCF routing, chat moderation rules, code checks, upload checks, the Gemini schema converter, provider choice, retry backoff, the daily-cap day key, the KPI exclusions and the pay-after-check-in rule | nothing |
-| Eval | `npm run eval` | **PROVE-01** run 5 times. Each run puts seven claimants to the agent: the real owner in mixed English, in Darija only and in French (all must pass), plus an impostor, a guesser and someone who knows only 1 of the 2 details and a prompt-injection attempt (all must fail). Prints `N / 5` and writes `evals/results/latest.md` | an AI key |
+| Eval | `npm run eval` | **MATCH-01** run 5 times: criterion 1 of card 5 ("notify only when confident") from our *Evals for our agent stories* deliverable, on its typical test case. The report is read by the real AI, then scored against three found items. A run passes only if the real item scores at least 0.80 and leads the next best by at least 0.10. Prints `N / 5` and writes `evals/results/latest.md`. Known gap: the current scorer does not yet enforce that 0.10 lead when notifying, and does not yet meet the deliverable's edge and don't-know cases | an AI key |
 
 ```bash
 npm test                                   # 39 unit tests (also run in CI on every push)
-GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # PROVE-01 × 5
+GEMINI_API_KEY=<GEMINI_API_KEY> GEMINI_MODEL=<free-model-id> npm run eval   # MATCH-01 × 5
 ```
 
-The eval prints one line per run, for example `run 3: FAIL  owner (Darija): fail (1/2) ✗ · …`, then `Result: N / 5 runs passed`. It also writes the same table to `evals/results/latest.md`. Report the number exactly as printed.
-
-A run of the eval passes only if all seven of that run's decisions are correct. Calls are spaced by `EVAL_PAUSE_MS` (default 4.5 s) to stay under free-tier per-minute limits. A call that still fails marks that run as failed, with the reason, and the eval carries on, so the 5 runs are always reported. The eval reports a score and does not fail the build when the score is low. The score goes to the status board.
+The eval prints one line per run with the score of each candidate, then `Result: N / 5 runs passed`, and writes the same table to `evals/results/latest.md`. Report the number exactly as printed. An AI call that fails marks that run as failed, with the reason, and the eval carries on. The eval reports a score and does not fail the build when the score is low. The score goes to the status board.
 
 ## The pipeline
 
@@ -79,7 +77,7 @@ A run of the eval passes only if all seven of that run's decisions are correct. 
 |---|---|---|
 | `ci.yml` · **CI/CD** (GitHub Actions) | every push and pull request | `npm ci` → typecheck → 39 unit tests (a JUnit report is attached to the run) → `next build`. On `main`, the **deploy** job then waits until the production app's `/api/health` reports this commit, so the run turns green only once the new version is live. |
 | **Vercel** (Git integration) | every push to `main` | Before building, Vercel's Ignored Build Step ([scripts/vercel-wait-for-ci.mjs](scripts/vercel-wait-for-ci.mjs)) waits for this commit's **Typecheck, unit tests, build** check on GitHub and **skips the deploy unless it passed**. The build itself runs `npm test`, applies the database migrations, then `next build`, and Vercel promotes it to production. No manual step. |
-| `eval.yml` · **Eval (5 runs)** (GitHub Actions) | manually (Actions → Eval (5 runs) → Run workflow) | runs PROVE-01 × 5 against the real Gemini model, writes the table to the run summary, uploads the results and posts them to the status board. It authenticates to the board with GitHub's OIDC token, so no board secret is stored. |
+| `eval.yml` · **Eval (5 runs)** (GitHub Actions) | manually (Actions → Eval (5 runs) → Run workflow) | runs MATCH-01 × 5 against the real Gemini model, writes the table to the run summary, commits and uploads the results and posts them to the status board. It authenticates to the board with GitHub's OIDC token, so no board secret is stored. |
 | Vercel Cron (`vercel.json`) | every day 03:41 UTC | calls `/api/cron`: re-runs matching for every searching report (day 3 and day 7 widening), releases courier escrows after 48 h, deletes expired live locations and old metrics |
 
 There are no keys in the code or in the repository. Runtime secrets (`GEMINI_API_KEY`, `SESSION_SECRET`, invite codes, `CRON_SECRET`, and the Turso URL and token set by the Vercel Marketplace integration) live in **Vercel → Project → Environment Variables**. GitHub needs a single secret, `GEMINI_API_KEY`, and only for the eval workflow.
@@ -93,7 +91,7 @@ The board is public at **`/status`**. It needs no login and shows aggregates onl
 | KPI | What it measures | What would worry us |
 |---|---|---|
 | **API error rate** (technical, last 24 h) | the share of API requests that end in a server error (HTTP 5xx), logged by every API route. Expected "AI unavailable" answers (`AI_BUSY`, `AI_LIMIT`, `AI_NOT_CONFIGURED`) are not counted | above **2%** (more than 1 request in 50) |
-| **Prove it eval pass rate** (agent) | out of 5 runs of PROVE-01, how many times the agent got all seven claimants right: it unlocked the item for the real owner in three languages and refused the impostor, the guesser, the half-knower and a prompt-injection attempt | below **4 / 5**, because one wrong unlock hands an item to the wrong person |
+| **Match notification eval pass rate** (agent) | out of 5 runs of MATCH-01, how many times the matching agent scored the real item at least 0.80 with a lead of at least 0.10 over the next best candidate | below **4 / 5**, because a missed match leaves the owner waiting and a wrong one sends them after someone else's item |
 
 `/api/health` returns the database and AI status and the deployed commit; the pipeline uses it to confirm each deploy.
 

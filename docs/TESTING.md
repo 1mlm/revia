@@ -38,7 +38,7 @@ You can also create your own Member account. For the steps below, use two browse
 | 9 | Documents lane | Finder: log a photo of a **fake** ID card (never a real one) | The item is routed to the authorities with no fee and no sealed details. A matching lost report says to collect it through official channels. |
 | 10 | Stolen | Owner: tick **It was stolen, not lost** on a new report | Police guidance appears, the fee is 0 MAD and the case is flagged for review. |
 | 11 | Widening | On a report still searching, press **Simulate Day +3 widening**, then **+7** | The agent console logs the region search, then the national search. |
-| 12 | Status board | Open `/status` | Two KPIs: the API error rate (last 24 h) and the latest Prove it eval score (N / 5). |
+| 12 | Status board | Open `/status` | Two KPIs: the API error rate (last 24 h) and the latest matching eval score (N / 5). |
 
 ## Known limits of the demo
 - Payments run in a sandbox: no real money moves.
