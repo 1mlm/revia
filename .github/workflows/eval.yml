@@ -15,8 +15,8 @@ jobs:
       contents: read
       id-token: write   # GitHub OIDC token: lets the run post its result to the status board without a stored secret
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -34,7 +34,7 @@ jobs:
             echo "::error title=No AI key::Add the GEMINI_API_KEY secret (free tier, see docs/DEPLOY.md) and run this workflow again."; exit 1
           fi
           npm run eval
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: eval-results
