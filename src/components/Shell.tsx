@@ -47,14 +47,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <SidebarProvider>
           <AppSidebar {...navProps} />
           <SidebarInset className="min-w-0">
-            <header className="flex items-center gap-2 px-4 pt-4 md:px-8">
+            <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur-sm md:px-6">
               <SidebarTrigger className="hidden md:inline-flex" />
-              <h1 className="text-2xl font-bold">{getPageTitle(path)}</h1>
+              <h1 className="truncate text-lg font-semibold">{getPageTitle(path)}</h1>
               {me?.flagged && <Pill tone="red" className="ml-auto">Account under review</Pill>}
             </header>
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 pb-28 md:px-8 md:pb-10">
-              {demo && <Notice tone="sky">Demo version: use test items and test voice notes only. Do not upload real ID cards or other people’s belongings, because this demo uses a free AI tier whose inputs the provider may review.</Notice>}
-              {me && !ai.configured && <Notice tone="sun">AI is not configured on this server. Add GEMINI_API_KEY (free tier) or OPENAI_API_KEY and restart. Photo analysis, voice notes and Prove it need it; manual intake and manual loss reports still work.</Notice>}
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 pb-28 md:px-6 md:pb-8">
+              {demo && <Notice tone="blue">Demo version: use test items and test voice notes only. Do not upload real ID cards or other people’s belongings, because this demo uses a free AI tier whose inputs the provider may review.</Notice>}
+              {me && !ai.configured && <Notice tone="sand">AI is not configured on this server. Add GEMINI_API_KEY (free tier) or OPENAI_API_KEY and restart. Photo analysis, voice notes and Prove it need it; manual intake and manual loss reports still work.</Notice>}
               {isWaitingForSession ? <Loading /> : children}
             </div>
           </SidebarInset>

@@ -23,7 +23,7 @@ const FAMILIES: string[][] = [['earbuds'], ['phone', 'tablet'], ['laptop', 'tabl
 const COLOURS: Record<string, string[]> = {
   black: ['black', 'noir', 'dark'], white: ['white', 'blanc', 'cream', 'ivory', 'off-white'], grey: ['grey', 'gray', 'silver', 'gris', 'space grey', 'graphite'],
   blue: ['blue', 'navy', 'bleu', 'turquoise', 'teal'], red: ['red', 'rouge', 'burgundy', 'maroon', 'pink'], green: ['green', 'vert', 'olive', 'khaki'],
-  brown: ['brown', 'marron', 'tan', 'beige', 'camel'], yellow: ['yellow', 'gold', 'jaune', 'golden'], purple: ['purple', 'violet', 'lilac'], orange: ['orange']
+  brown: ['brown', 'marron', 'tan', 'beige', 'camel'], yellow: ['yellow', 'gold', 'jaune', 'golden'], purple: ['purple', 'violet', 'blue'], orange: ['orange']
 };
 const lc = (s?: string | null) => (s || '').toLowerCase().trim();
 const colourFamily = (c: string) => Object.entries(COLOURS).find(([, v]) => v.some(w => c.includes(w)))?.[0] ?? c;

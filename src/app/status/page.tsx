@@ -26,14 +26,14 @@ export default function Status() {
     <>
       <p className="text-sm text-muted-foreground">Refreshes every 30 seconds · aggregates only, no personal data</p>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title={`API error rate (last ${e.windowH} h)`} emoji="chart" action={<Pill tone="sky">Technical KPI</Pill>} className={eBad ? 'border-destructive' : undefined}>
+        <Panel title={`API error rate (last ${e.windowH} h)`} icon="chart" action={<Pill tone="blue">Technical KPI</Pill>} className={eBad ? 'border-destructive' : undefined}>
           <div className={cn('text-6xl font-bold', e.rate == null ? 'text-muted-foreground' : eBad ? 'text-destructive' : 'text-primary')}>{e.rate == null ? '—' : pct(e.rate)}</div>
           <p className="text-sm text-muted-foreground">{e.errors} server errors out of {e.total} API requests</p>
           <div className="flex h-16 items-end gap-0.5">{slots.map(h => <div key={h.hour} title={`${fmtTime(h.hour)} · ${h.total} requests · ${h.errors} errors`} className={cn('min-h-0.5 flex-1 rounded-sm', h.errors ? 'bg-destructive' : h.total ? 'bg-primary' : 'bg-border')} style={{ height: `${(h.total / maxT) * 100}%` }} />)}</div>
           <p className="text-sm"><b>Measures:</b> the share of API requests that fail with a server error (HTTP 5xx), so a crash or a broken dependency shows up at once. “AI busy” answers from the free tier are not counted.</p>
           <p className="text-sm"><b>Worries us if:</b> it goes above {pct(e.worryAbove)}, i.e. more than 1 request in 50 fails.</p>
         </Panel>
-        <Panel title="Prove it eval pass rate" emoji="robot" action={<Pill tone="lilac">Agent KPI</Pill>} className={vBad ? 'border-destructive' : undefined}>
+        <Panel title="Prove it eval pass rate" icon="ai" action={<Pill tone="blue">Agent KPI</Pill>} className={vBad ? 'border-destructive' : undefined}>
           <div className={cn('text-6xl font-bold', !L ? 'text-muted-foreground' : vBad ? 'text-destructive' : 'text-primary')}>{L ? `${L.passed} / ${L.total}` : '—'}</div>
           <p className="text-sm text-muted-foreground">{L ? `${L.evalName} · ${fmtTime(L.at)} · ${L.model}${L.commit ? ` · ${L.commit}` : ''}` : 'No eval run posted yet. Run the eval workflow.'}</p>
           {L && <div className="flex flex-wrap gap-1.5">{L.runs.map(r => <span key={r.run} title={r.detail}><Pill tone={r.passed ? 'teal' : 'red'}>Run {r.run}: {r.passed ? 'pass' : 'fail'}</Pill></span>)}</div>}

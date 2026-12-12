@@ -1,15 +1,14 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/shadcn/utils';
+import { Icon, type IconName } from './Icon';
 
-export type Tone = 'teal' | 'coral' | 'sun' | 'lilac' | 'sky' | 'red' | 'gray';
+export type Tone = 'teal' | 'sand' | 'blue' | 'red' | 'gray';
 
 export const TONE_CLASS: Record<Tone, string> = {
-  teal: 'bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200',
-  coral: 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200',
-  sun: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  lilac: 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200',
-  sky: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
-  red: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
+  teal: 'bg-mint text-mint-ink',
+  sand: 'bg-sand-soft text-sand-ink',
+  blue: 'bg-info-soft text-info-ink',
+  red: 'bg-danger-soft text-danger-ink',
   gray: 'bg-muted text-muted-foreground',
 };
 
@@ -17,18 +16,37 @@ export function Emoji({ name, size = 24, className }: { name: string; size?: num
   return <img src={`/emoji/${name}.svg`} alt="" width={size} height={size} className={cn('shrink-0 select-none', className)} draggable={false} />;
 }
 
-export function Panel({ title, emoji, action, className, children }: { title?: ReactNode; emoji?: string; action?: ReactNode; className?: string; children: ReactNode }) {
+export function Panel({ title, icon, action, className, children }: { title?: ReactNode; icon?: IconName; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cn('flex min-w-0 flex-col gap-3 rounded-3xl border bg-card p-4 md:p-5', className)}>
+    <section className={cn('flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4', className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-center gap-2">
-          {emoji && <Emoji name={emoji} size={26} />}
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <header className="flex min-h-7 flex-wrap items-center gap-2">
+          {icon && <span className="flex size-7 items-center justify-center rounded-lg bg-mint text-mint-ink"><Icon name={icon} size={16} /></span>}
+          <h2 className="font-semibold">{title}</h2>
           <div className="ml-auto flex flex-wrap items-center gap-2">{action}</div>
         </header>
       )}
       {children}
     </section>
+  );
+}
+
+export function Steps({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <ol className="flex w-full items-start" aria-label="Progress">
+      {steps.map((step, index) => (
+        <li key={step} aria-current={index === current ? 'step' : undefined} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+          <span className="flex w-full items-center">
+            <span className={cn('h-0.5 flex-1', index === 0 ? 'bg-transparent' : index <= current ? 'bg-primary' : 'bg-border')} />
+            <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold', index < current && 'border-primary bg-primary text-primary-foreground', index === current && 'border-primary bg-mint text-mint-ink ring-4 ring-primary/15', index > current && 'bg-card text-muted-foreground')}>
+              {index < current ? '✓' : index + 1}
+            </span>
+            <span className={cn('h-0.5 flex-1', index === steps.length - 1 ? 'bg-transparent' : index < current ? 'bg-primary' : 'bg-border')} />
+          </span>
+          <span className={cn('px-1 text-xs', index === current ? 'font-semibold' : 'text-muted-foreground')}>{step}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -91,16 +109,16 @@ export function Spinner({ className }: { className?: string }) {
 
 export function Loading() {
   return (
-    <div className="flex items-center gap-2 text-muted-foreground">
-      <Spinner /> Loading…
+    <div role="status" aria-label="Loading" className="grid gap-3 md:grid-cols-2">
+      {[0, 1, 2, 3].map(index => <div key={index} className="h-28 animate-pulse rounded-2xl border bg-card" />)}
     </div>
   );
 }
 
 export function Empty({ emoji = 'search', children }: { emoji?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed p-8 text-center text-muted-foreground">
-      <Emoji name={emoji} size={56} />
+    <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center text-muted-foreground">
+      <Emoji name={emoji} size={44} />
       <div>{children}</div>
     </div>
   );
@@ -126,18 +144,6 @@ const CATEGORY_EMOJI: Record<string, string> = {
 };
 export const categoryToEmoji = (category?: string | null) => CATEGORY_EMOJI[category ?? ''] ?? 'box';
 
-export function Mascot({ size = 96, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={cn('shrink-0', className)} aria-hidden>
-      <path d="M50 6C29 6 14 21 14 41c0 24 29 48 36 53 7-5 36-29 36-53C86 21 71 6 50 6Z" fill="#14B8A6" />
-      <circle cx="50" cy="42" r="26" fill="#fff" />
-      <circle cx="41" cy="39" r="4.5" fill="#12343B" />
-      <circle cx="59" cy="39" r="4.5" fill="#12343B" />
-      <circle cx="42.5" cy="37.5" r="1.4" fill="#fff" />
-      <circle cx="60.5" cy="37.5" r="1.4" fill="#fff" />
-      <path d="M41 50c5 6 13 6 18 0" stroke="#12343B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      <circle cx="33" cy="48" r="4" fill="#FB923C" opacity=".55" />
-      <circle cx="67" cy="48" r="4" fill="#FB923C" opacity=".55" />
-    </svg>
-  );
+export function Logo({ size = 32, className }: { size?: number; className?: string }) {
+  return <img src="/icon.svg" alt="" width={size} height={size} className={cn('shrink-0', className)} />;
 }

@@ -26,17 +26,17 @@ export default function Desk() {
   return (
     <>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Panel title="Release an item" emoji="handshake">
+        <Panel title="Release an item" icon="handover">
           <p className="text-sm text-muted-foreground">Ask the owner (or their proxy) for the 6-digit code or scan their QR. Check the item against its photo, then release.</p>
           <CodeVerify onDone={load} />
         </Panel>
-        <Panel title={me.role === 'ADMIN' ? 'All points' : d.points[0]?.name} emoji="pin">
+        <Panel title={me.role === 'ADMIN' ? 'All points' : d.points[0]?.name} icon="pin">
           {me.role !== 'ADMIN' && <p className="text-sm text-muted-foreground">{d.points[0]?.hours}</p>}
           <div className="grid grid-cols-3 gap-2">{stats.map(([label, value]) => <div key={label} className="rounded-2xl bg-secondary p-3"><div className="text-3xl font-bold">{value}</div><div className="text-xs text-muted-foreground">{label}</div></div>)}</div>
           <Button asChild size="sm" className="self-start"><Link href="/found">Log an item handed in here</Link></Button>
         </Panel>
       </div>
-      {d.handovers.length > 0 && <Panel title="Active handovers" emoji="box">
+      {d.handovers.length > 0 && <Panel title="Active handovers" icon="box">
         <ul className="flex flex-col divide-y">{d.handovers.map(h => <li key={h.reportId} className="flex flex-wrap items-center gap-2 py-2 text-sm">
           <b>{h.itemCode}</b>
           <span>{h.mode.replace('_', ' ').toLowerCase()}{h.proxyName ? ` · ${h.proxyName}` : ''}{h.to ? ` → ${h.to}` : ''}</span>
@@ -52,7 +52,7 @@ export default function Desk() {
           </div>
         </li>)}</ul>
       </Panel>}
-      <Panel title="Items" emoji="clipboard" action={[['open', 'Open'], ['awaiting', 'Awaiting drop-off'], ['all', 'All']].map(([k, l]) => <Button key={k} size="sm" variant={filter === k ? 'default' : 'outline'} className="rounded-full" onClick={() => setFilter(k)}>{l}</Button>)}>
+      <Panel title="Items" icon="clipboard" action={[['open', 'Open'], ['awaiting', 'Awaiting drop-off'], ['all', 'All']].map(([k, l]) => <Button key={k} size="sm" variant={filter === k ? 'default' : 'outline'} className="rounded-full" onClick={() => setFilter(k)}>{l}</Button>)}>
         {!items.length && <Empty emoji="box">No items here yet.</Empty>}
         <div className="grid gap-3 lg:grid-cols-2">{items.map(i => <div key={i.id} className="flex flex-col gap-2 rounded-2xl border p-3">
           <div className="flex items-center gap-2"><b>{i.code}</b>{me.role === 'ADMIN' && <span className="text-xs text-muted-foreground">{i.point}</span>}<Pill tone={statusToTone(i.status)} className="ml-auto">{i.reserved && i.status !== 'RETURNED' ? 'Owner verified' : STATUS_LABEL[i.status]}</Pill></div>
