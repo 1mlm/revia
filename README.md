@@ -24,7 +24,7 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 
 | # | Link | Where it comes from |
 |---|---|---|
-| 1 | Figma prototype: `<FIGMA_URL>` | Figma → Share → "Anyone with the link can view" |
+| 1 | Figma prototype: https://www.figma.com/design/0ShKjWwSO0mxmlE8mpduYz | Figma → Share → "Anyone with the link can view" |
 | 2 | Public repository: https://github.com/1mlm/revia | GitHub |
 | 3 | Hosted app: https://revia-aui.vercel.app | Vercel (production, deployed by the pipeline) |
 | 4 | Latest green pipeline run: https://github.com/1mlm/revia/actions/workflows/ci.yml?query=branch%3Amain | Actions → CI/CD → latest run on `main` → "Unit tests" report (39 tests) |
