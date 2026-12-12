@@ -90,7 +90,7 @@
   button:not(:disabled), [role="button"]:not(:disabled), summary {
     cursor: pointer;
   }
-  [class*="rounded"],
+  [class*="rounded"]:not([class*="rounded-full"]),
   [data-slot="sidebar-inner"],
   [data-slot="sidebar-inset"] {
     @apply corner-squircle;
