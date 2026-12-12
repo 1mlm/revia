@@ -1,20 +1,45 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { api, fmtTime, STATUS_LABEL, statusChip } from '@/components/api';
+import { api, fmtTime, STATUS_LABEL, statusToTone } from '@/components/api';
 import { useApp } from '@/components/Shell';
+import { Emoji, Empty, Loading, Panel, Pill } from '@/components/ui';
+import { Button } from '@/shadcn/ui/button';
 
 type Row = { id: string; code: string; status: string; categoryLabel: string; colour: string | null; brand: string | null; createdAt: number; isStolen: boolean; isDocument: boolean; mine: boolean };
+
+function ReportList({ rows, empty }: { rows: Row[] | null; empty: React.ReactNode }) {
+  if (!rows) return <Loading />;
+  if (!rows.length) return <Empty>{empty}</Empty>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {rows.map(r => (
+        <li key={r.id}>
+          <Link href={`/reports/${r.id}`} className="wiggle-on-hover flex items-center gap-3 rounded-2xl border p-3 transition hover:bg-muted/50">
+            <Emoji name={r.isDocument ? 'card' : 'box'} size={36} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{r.code}</span>
+              <span className="block text-sm text-muted-foreground">{[r.categoryLabel, r.colour, r.brand].filter(Boolean).join(' · ')} · {fmtTime(r.createdAt)}</span>
+            </span>
+            {r.isStolen && <Pill tone="red">stolen</Pill>}
+            <Pill tone={statusToTone(r.status)}>{STATUS_LABEL[r.status] || r.status}</Pill>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Reports() {
   const { me } = useApp();
   const [mine, setMine] = useState<Row[] | null>(null), [ops, setOps] = useState<Row[] | null>(null);
   useEffect(() => { if (!me) return; api('/api/reports').then(r => setMine(r.reports)); if (me.role !== 'MEMBER') api('/api/reports?scope=ops').then(r => setOps(r.reports)); }, [me]);
-  const List = ({ rows, empty }: { rows: Row[] | null; empty: React.ReactNode }) => !rows ? <div className="row mut"><span className="spin dk" /> Loading…</div> : !rows.length ? <div className="empty">{empty}</div> :
-    <table className="tbl"><thead><tr><th>Report</th><th>Item</th><th>Status</th><th>Created</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td><Link className="b" style={{ color: 'var(--teal)' }} href={`/reports/${r.id}`}>{r.code}</Link></td><td>{[r.categoryLabel, r.colour, r.brand].filter(Boolean).join(' · ')}{r.isStolen && <span className="chip red" style={{ marginLeft: 6 }}>stolen</span>}{r.isDocument && <span className="chip blue" style={{ marginLeft: 6 }}>document</span>}</td><td><span className={statusChip(r.status)}>{STATUS_LABEL[r.status] || r.status}</span></td><td className="mut">{fmtTime(r.createdAt)}</td></tr>)}</tbody></table>;
   return (
-    <div className="col" style={{ gap: 18 }}>
-      <div className="card"><div className="row" style={{ marginBottom: 10 }}><div className="ct">My loss reports</div><Link href="/lost" className="btn sm right">New report</Link></div><List rows={mine} empty={<>No reports yet. <Link href="/lost" className="b">Report a lost item</Link></>} /></div>
-      {me && me.role !== 'MEMBER' && <div className="card"><div className="ct" style={{ marginBottom: 10 }}>Reports with candidates at {me.role === 'ADMIN' ? 'any point' : 'your points'}</div><List rows={ops} empty="No reports are matched to items at your points." /></div>}
-    </div>
+    <>
+      <Panel title="My loss reports" icon="clipboard" action={<Button asChild size="sm"><Link href="/lost">New report</Link></Button>}>
+        <ReportList rows={mine} empty={<>No reports yet. <Link href="/lost" className="font-semibold text-primary">Report a lost item</Link></>} />
+      </Panel>
+      {me && me.role !== 'MEMBER' && <Panel title={`Reports with candidates at ${me.role === 'ADMIN' ? 'any point' : 'your points'}`} icon="scale"><ReportList rows={ops} empty="No reports are matched to items at your points." /></Panel>}
+    </>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import type { Tone } from './ui';
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string, public data?: unknown) { super(message); } }
 /** fetch wrapper: JSON in/out, FormData passthrough, throws ApiError with the server's message */
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -20,4 +21,4 @@ export const STATUS_LABEL: Record<string, string> = {
   RETURNED: 'Returned', DOCUMENT_ROUTED: 'Routed to authorities', CLOSED: 'Closed',
   AWAITING_DROPOFF: 'Awaiting drop-off', CUSTODY: 'In custody', IN_TRANSIT: 'In transit', ROUTED_AUTHORITIES: 'Routed to authorities'
 };
-export const statusChip = (s: string) => ['RETURNED', 'VERIFIED', 'CUSTODY'].includes(s) ? 'chip' : ['PROOF', 'NEEDS_INFO', 'AWAITING_DROPOFF', 'HANDOVER', 'IN_TRANSIT'].includes(s) ? 'chip sand' : ['DOCUMENT_ROUTED', 'ROUTED_AUTHORITIES'].includes(s) ? 'chip blue' : 'chip ghost';
+export const statusToTone = (s: string): Tone => ['RETURNED', 'VERIFIED', 'CUSTODY'].includes(s) ? 'teal' : ['PROOF', 'NEEDS_INFO', 'AWAITING_DROPOFF', 'HANDOVER', 'IN_TRANSIT'].includes(s) ? 'sand' : ['DOCUMENT_ROUTED', 'ROUTED_AUTHORITIES'].includes(s) ? 'blue' : 'gray';
