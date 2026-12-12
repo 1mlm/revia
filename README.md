@@ -11,14 +11,14 @@ REVIA is a private, map-based lost and found app for Morocco, piloted at AUI and
 - **Prove it:** a strong match (score of 0.80 or more) is unlocked only when the claimant describes the sealed details. The AI grader must match 2 of 2.
 - **Chat and handover:** masked, moderated chat, then a handover with a one-time code or QR that staff scan. Payment stays in escrow until that scan.
 
-| Member | Name |
-|---|---|
-| 1 | Mohammed Malik Lahlou |
-| 2 | Imane Chnigar |
-| 3 | Youssef Bourmaya |
-| 4 | Aicha Labyad |
-| 5 | Walid ElAdli |
-| 6 | Ahmed Al hilal |
+| Member | Name | GitHub |
+|---|---|---|
+| 1 | Mohammed Malik Lahlou | [1mlm](https://github.com/1mlm) |
+| 2 | Imane Chnigar | [Imanechnigar](https://github.com/Imanechnigar) |
+| 3 | Youssef Bourmaya | [Ybourmaya](https://github.com/Ybourmaya) |
+| 4 | Aicha Labyad | [Ayesha01-06](https://github.com/Ayesha01-06) |
+| 5 | Walid ElAdli | [WalidOnGit](https://github.com/WalidOnGit) |
+| 6 | Ahmed Al hilal | [ahmedalhilal](https://github.com/ahmedalhilal) |
 
 ## Submission links
 
