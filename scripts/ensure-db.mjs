@@ -1,4 +1,4 @@
-// Creates .env on first run, applies migrations and seeds real Moroccan geography (no lost/found items).
+// Creates .env on first run, applies migrations and seeds real Moroccan geography (plus demo data when DEMO_MODE=1).
 // Safe to run repeatedly: runs automatically before `npm run dev` and `npm start`.
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seedDemo } from './seed-demo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
@@ -44,6 +45,11 @@ const st = Object.fromEntries(geo.stations.map(s => [s[0], [s[3], s[4]]]));
 for (const [a, b, line] of geo.rail) stmts.push({ sql: 'INSERT INTO rail_edges (a,b,line,km) VALUES (?,?,?,?)', args: [a, b, line, Math.round(km(st[a], st[b]) * 10) / 10] });
 for (const p of geo.points) stmts.push({ sql: 'INSERT INTO points (id,name,type,city_id,station_id,lat,lon,open_min,close_min,is_247,venue_name,active,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?) ON CONFLICT(id) DO NOTHING', args: [p.id, p.name, p.type, p.city, p.station, p.lat, p.lon, toMin(p.open), toMin(p.close), p.is247 ? 1 : 0, p.venue, Date.now()] });
 await client.batch(stmts, 'write');
+// 4) demo accounts and data, only on a demo deployment
+if ((process.env.DEMO_MODE || env.DEMO_MODE) === '1') {
+  const demo = await seedDemo(client, { storageDriver: process.env.STORAGE_DRIVER || env.STORAGE_DRIVER || 'local', storageDir: process.env.STORAGE_DIR || env.STORAGE_DIR || 'storage' });
+  console.log(`[revia] demo data: ${demo.reason}`);
+}
 const c = await client.execute('SELECT (SELECT count(*) FROM cities) c, (SELECT count(*) FROM stations) s, (SELECT count(*) FROM points) p, (SELECT count(*) FROM found_items) i, (SELECT count(*) FROM users) u');
 const r = c.rows[0];
 console.log(`[revia] database ready · ${r.c} cities · ${r.s} stations · ${r.p} REVIA Points · ${r.i} found items · ${r.u} users`);

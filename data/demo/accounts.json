@@ -1,0 +1,6 @@
+[
+  { "username": "revia.owner", "name": "Mehdi Alaoui", "role": "MEMBER", "homeCityId": "ifrane", "pointId": null, "venueName": null, "label": "Owner", "detail": "Lost things: reports at every stage, from searching to returned" },
+  { "username": "revia.finder", "name": "Salma Bennani", "role": "MEMBER", "homeCityId": "ifrane", "pointId": null, "venueName": null, "label": "Finder", "detail": "Found things: logged items, chat and karma" },
+  { "username": "revia.staff", "name": "Youssef (Campus Security)", "role": "STAFF", "homeCityId": "ifrane", "pointId": "aui", "venueName": "Al Akhawayn University", "label": "Point staff", "detail": "Desk at AUI: check items in, release with the owner's code" },
+  { "username": "revia.venue", "name": "Nadia (ONCF)", "role": "VENUE", "homeCityId": "rabat", "pointId": null, "venueName": "ONCF", "label": "Venue manager", "detail": "ONCF stations dashboard: custody, returns, revenue" }
+]

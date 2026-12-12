@@ -42,7 +42,7 @@ function MyActivity() {
 
 export default function Home() {
   const ref = useReference();
-  const { me, toast } = useApp();
+  const { me, demo, toast } = useApp();
   const [here, setHere] = useState<{ lat: number; lon: number } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const home = me?.homeCityId ? ref?.cities.find(c => c.id === me.homeCityId) : undefined;
@@ -61,6 +61,7 @@ export default function Home() {
           <div className="flex-1">
             <h2 className="text-2xl font-bold text-balance">What&apos;s lost in Morocco finds its way home.</h2>
             <p className="mt-1 text-sm text-white/70">Finders drop items at a REVIA Point. An agent matches them privately, the owner proves it, a person hands it back.</p>
+            {demo && <Link href="/login" className="mt-2 inline-block text-sm font-semibold text-teal-bright underline">Try the demo: one tap, no sign-up →</Link>}
           </div>
           <div className="flex gap-2">
             <Button asChild className="h-10 flex-1 bg-teal-bright px-4 text-ink hover:bg-teal-bright/85"><Link href="/register">Create an account</Link></Button>
