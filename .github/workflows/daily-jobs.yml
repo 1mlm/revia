@@ -1,0 +1,16 @@
+# Daily jobs on the hosted app: re-run matching for every searching report (day 3 / day 7 widening),
+# release courier escrows after 48 h, delete expired live locations and old metrics.
+name: Daily jobs
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * *'   # every day 03:41 UTC
+
+jobs:
+  cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/cron on the hosted app
+        run: |
+          curl -fsS -X POST "${{ vars.APP_URL }}/api/cron" -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
