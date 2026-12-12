@@ -3,9 +3,10 @@
 name: Eval (5 runs)
 
 on:
-  workflow_dispatch:
-  schedule:
-    - cron: '17 6 * * 1'   # every Monday 06:17 UTC
+  workflow_dispatch:   # run it by hand: Actions → Eval (5 runs) → Run workflow
+  # Weekly run, off by default so the shared free quota is kept for demos. Uncomment to enable:
+  # schedule:
+  #   - cron: '17 6 * * 1'
 
 jobs:
   eval:
@@ -18,14 +19,22 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Run eval PROVE-01 × 5
-        run: npm run eval
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          EVAL_PAUSE_MS: ${{ vars.EVAL_PAUSE_MS || '4500' }}
           METRICS_URL: ${{ vars.APP_URL }}
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error title=No AI key::Add the GEMINI_API_KEY secret (free tier, see docs/DEPLOY.md) and run this workflow again."; exit 1
+          fi
+          [ -z "$GEMINI_MODEL" ] && unset GEMINI_MODEL
+          npm run eval
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: eval-results
           path: evals/results/

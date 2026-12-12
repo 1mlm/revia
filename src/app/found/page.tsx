@@ -33,7 +33,7 @@ export default function Found() {
     const fd = new FormData(); fd.append('photo', file); fd.append('pointId', pointId); fd.append('foundAt', String(new Date(foundAt).getTime()));
     if (manual) { fd.append('manual', '1'); Object.entries(m).forEach(([k, v]) => fd.append(k, v)); }
     try { const r = await api<Result>('/api/items', { body: fd }); setRes(r); toast('Item sealed', `${r.item.code} · ${r.sealedLocked} sealed details locked`); }
-    catch (e) { const x = e as ApiError; if (x.code === 'AI_NOT_CONFIGURED') setManual(true); setErr(x.message); }
+    catch (e) { const x = e as ApiError; if (['AI_NOT_CONFIGURED', 'AI_BUSY', 'AI_LIMIT'].includes(x.code || '')) setManual(true); setErr(x.message); }
     finally { setBusy(false); }
   };
   if (!me) return null;

@@ -44,14 +44,28 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      APP_URL: ${{ vars.APP_URL }}
     steps:
+      - name: Check deploy settings
+        id: cfg
+        run: |
+          if [ -z "$DEPLOY_HOOK" ] || [ -z "$APP_URL" ]; then
+            echo "::notice title=Deploy skipped::Set the RENDER_DEPLOY_HOOK_URL secret and the APP_URL variable to turn on automatic deployment (see docs/DEPLOY.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Trigger deploy on Render
-        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+        if: steps.cfg.outputs.ready == 'true'
+        run: curl -fsS -X POST "$DEPLOY_HOOK"
       - name: Wait until the new version answers
+        if: steps.cfg.outputs.ready == 'true'
         run: |
           for i in $(seq 1 40); do
             sleep 15
-            body=$(curl -fsS "${{ vars.APP_URL }}/api/health" || true)
+            body=$(curl -fsS "$APP_URL/api/health" || true)
             echo "$body"
             if echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA::7}\""; then echo "Deployed ${GITHUB_SHA::7}"; exit 0; fi
           done

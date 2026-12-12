@@ -12,5 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Call /api/cron on the hosted app
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -fsS -X POST "${{ vars.APP_URL }}/api/cron" -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice title=Skipped::Set the APP_URL variable and the CRON_SECRET secret to run the daily jobs."; exit 0
+          fi
+          curl -fsS -X POST "$APP_URL/api/cron" -H "Authorization: Bearer $CRON_SECRET"

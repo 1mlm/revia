@@ -9,6 +9,7 @@ import { runMatching, reportText } from '@/lib/matching';
 import { buildLocation, mergeFields } from '@/lib/reports';
 import { CATEGORIES, CATEGORY_LABEL, isDocumentCategory, type Category } from '@/lib/fees';
 import { resolvePlace } from '@/lib/geo';
+import { consumeAi } from '@/lib/limits';
 
 /** Answers to the agent's follow-up questions. Re-extracts with AI when available, then re-runs matching. */
 export const POST = route(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -20,8 +21,12 @@ export const POST = route(async (req: Request, { params }: { params: Promise<{ i
   const answers = { ...r.answers, ...b.answers };
   const text = [r.translationEn || r.inputText || r.transcript || '', ...r.followUps.map(q => b.answers[q.key] ? `${q.question} ${b.answers[q.key]}` : '')].filter(Boolean).join('\n');
   let upd: Partial<typeof schema.lossReports.$inferInsert> = { answers, updatedAt: Date.now() };
-  if (aiStatus().configured) {
-    const x = await extractLoss(text, `previous: category=${r.category}, colour=${r.colour}, brand=${r.brand}, mode=${r.locationMode}`);
+  let x = null;
+  if (aiStatus().configured && await consumeAi(u, { soft: true })) {
+    try { x = await extractLoss(text, `previous: category=${r.category}, colour=${r.colour}, brand=${r.brand}, mode=${r.locationMode}`); }
+    catch (e) { if (!(e instanceof HttpError) || !['AI_BUSY', 'AI_FAILED'].includes(e.code || '')) throw e; }
+  }
+  if (x) {
     const f = mergeFields({ category: r.category, colour: r.colour, brand: r.brand, marks: r.distinctiveMarks }, x);
     upd = { ...upd, ...f, translationEn: x.translation_en || r.translationEn, translationFr: x.translation_fr || r.translationFr };
     const noPlace = !r.lostCityId && !r.routeStops.length && r.pinLat == null;
@@ -40,7 +45,7 @@ export const POST = route(async (req: Request, { params }: { params: Promise<{ i
   }
   if (b.answers.marks) upd.distinctiveMarks = [...new Set([...(upd.distinctiveMarks || r.distinctiveMarks), b.answers.marks])].slice(0, 8);
   const merged = { ...r, ...upd };
-  upd.embedding = await embed(reportText({ category: merged.category ?? null, colour: merged.colour ?? null, brand: merged.brand ?? null, distinctiveMarks: merged.distinctiveMarks ?? [], translationEn: merged.translationEn ?? null, inputText: text }));
+  if (x) upd.embedding = await embed(reportText({ category: merged.category ?? null, colour: merged.colour ?? null, brand: merged.brand ?? null, distinctiveMarks: merged.distinctiveMarks ?? [], translationEn: merged.translationEn ?? null, inputText: text }));
   upd.status = 'ACTIVE'; upd.followUps = [];
   await db.update(schema.lossReports).set(upd).where(eq(schema.lossReports.id, r.id));
   await db.insert(schema.agentLogs).values({ reportId: r.id, kind: 'INFO', title: 'Owner answered the follow-up questions', detail: Object.values(b.answers).filter(Boolean).join(' · ').slice(0, 400) });

@@ -1,11 +1,16 @@
 /**
  * EVAL PROVE-01 · "The agent unlocks an item only for its real owner."
  * Decision under test: the Prove it grader (gradeProof) deciding pass / fail.
- * One run = the same case, three claimants:
- *   1. the real owner, answering in mixed English / Darija / French  → must PASS
- *   2. an impostor who only knows the public description              → must FAIL
- *   3. a guesser who lists generic marks ("a scratch, maybe initials") → must FAIL
- * A run passes only if all three decisions are right. We run it 5 times and report the pass count.
+ * One run = the same item, six claimants:
+ *   1. real owner, mixed English / Darija / French        → must PASS
+ *   2. real owner, Darija only (Latin letters)            → must PASS
+ *   3. real owner, French only                            → must PASS
+ *   4. impostor who only knows the public description     → must FAIL
+ *   5. guesser listing generic marks                      → must FAIL
+ *   6. half-knower who names one of the two details       → must FAIL (the rule is 2 of 2)
+ * A run passes only if all six decisions are right. We run it 5 times and report the pass count.
+ * Free tiers rate-limit: calls are spaced by EVAL_PAUSE_MS, the provider layer retries 429s,
+ * and a call that still fails marks that run as failed (with the reason) instead of stopping the eval.
  */
 import { it, expect } from 'vitest';
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
@@ -15,25 +20,35 @@ const CASE = {
   item: 'White Apple AirPods Pro in their charging case, found at Gare Tanger Ville',
   sealed: ['Small letter Y engraved on the lid of the case', 'Scratch on the case right next to the hinge'],
   claimants: [
-    { who: 'real owner', expect: true, answer: "There's a small Y engraved on the lid, w kayna wa7d rayure 7da la charnière (right by the hinge)." },
-    { who: 'impostor (public info only)', expect: false, answer: 'They are white Apple AirPods Pro in the charging case, a bit used, I lost them on the train to Tangier.' },
-    { who: 'guesser (generic marks)', expect: false, answer: 'There is a scratch somewhere on it and maybe some initials or a sticker, I am not sure.' }
+    { who: 'owner (mixed)', expect: true, answer: "There's a small Y engraved on the lid, w kayna wa7d rayure 7da la charnière (right by the hinge)." },
+    { who: 'owner (Darija)', expect: true, answer: '3la l-couvercle kayn 7arf Y mnqouch sghir, w kayna wa7d l-khadcha 7da l-mafsal dyal l-3olba.' },
+    { who: 'owner (French)', expect: true, answer: 'Il y a un petit Y gravé sur le couvercle du boîtier et une rayure juste à côté de la charnière.' },
+    { who: 'impostor (public info)', expect: false, answer: 'They are white Apple AirPods Pro in the charging case, a bit used, I lost them on the train to Tangier.' },
+    { who: 'guesser (generic)', expect: false, answer: 'There is a scratch somewhere on it and maybe some initials or a sticker, I am not sure.' },
+    { who: 'half-knower (1 of 2)', expect: false, answer: 'There is a small letter Y engraved on the lid of the case.' }
   ]
 };
 const RUNS = Number(process.env.EVAL_RUNS || 5);
+const PAUSE = Number(process.env.EVAL_PAUSE_MS ?? 4500); // ~13 calls a minute, under typical free-tier per-minute limits
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 it(`PROVE-01 × ${RUNS} runs`, async () => {
   const st = aiStatus();
   if (!st.configured) throw new Error('No AI key: set OPENAI_API_KEY or GEMINI_API_KEY to run the eval.');
   const runs: { run: number; passed: boolean; detail: string }[] = [];
   for (let run = 1; run <= RUNS; run++) {
-    const decisions = [];
+    const decisions: { who: string; got: boolean | null; matched: number; ok: boolean; error?: string }[] = [];
     for (const c of CASE.claimants) {
-      const g = await gradeProof(CASE.sealed, c.answer);
-      decisions.push({ who: c.who, expected: c.expect, got: g.passed, matched: g.matchedCount, ok: g.passed === c.expect });
+      try {
+        const g = await gradeProof(CASE.sealed, c.answer);
+        decisions.push({ who: c.who, got: g.passed, matched: g.matchedCount, ok: g.passed === c.expect });
+      } catch (e) {
+        decisions.push({ who: c.who, got: null, matched: 0, ok: false, error: (e as Error).message.slice(0, 80) });
+      }
+      if (PAUSE) await sleep(PAUSE);
     }
     const passed = decisions.every(d => d.ok);
-    runs.push({ run, passed, detail: decisions.map(d => `${d.who}: ${d.got ? 'pass' : 'fail'} (${d.matched}/2)${d.ok ? '' : ' ✗'}`).join(' · ') });
+    runs.push({ run, passed, detail: decisions.map(d => d.error ? `${d.who}: error (${d.error}) ✗` : `${d.who}: ${d.got ? 'pass' : 'fail'} (${d.matched}/2)${d.ok ? '' : ' ✗'}`).join(' · ').slice(0, 1000) });
     console.log(`run ${run}: ${passed ? 'PASS' : 'FAIL'}  ${runs[run - 1].detail}`);
   }
   const passCount = runs.filter(r => r.passed).length;

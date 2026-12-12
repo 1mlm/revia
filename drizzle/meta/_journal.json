@@ -15,6 +15,13 @@
       "when": 1797079222236,
       "tag": "0001_monitoring",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797094082225,
+      "tag": "0002_limits",
+      "breakpoints": true
     }
   ]
 }

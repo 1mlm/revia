@@ -1,5 +1,5 @@
 import 'server-only';
-import { provider, AiFailed, AiNotConfigured, type Media } from './providers';
+import { provider, AiFailed, AiNotConfigured, AiBusy, type Media } from './providers';
 import { CATEGORIES, type Category } from '../fees';
 import { HttpError } from '../http';
 
@@ -12,6 +12,7 @@ async function guard<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); }
   catch (e) {
     if (e instanceof AiNotConfigured) throw new HttpError(503, e.message, 'AI_NOT_CONFIGURED');
+    if (e instanceof AiBusy) { console.warn('[revia/ai] busy', e.message); throw new HttpError(429, e.daily ? 'The free AI quota for today is used up. You can still fill the form by hand.' : 'The AI is busy right now (free-tier rate limit). Try again in a minute, or fill the form by hand.', 'AI_BUSY'); }
     if (e instanceof AiFailed) { console.error('[revia/ai]', e.message); throw new HttpError(502, 'The AI service did not answer correctly. Please try again.', 'AI_FAILED'); }
     throw e;
   }

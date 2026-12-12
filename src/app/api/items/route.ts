@@ -8,6 +8,7 @@ import { savePrivate } from '@/lib/storage';
 import { analyzeFoundItem, embed, aiStatus, type ItemAnalysis } from '@/lib/ai';
 import { CATEGORIES, CATEGORY_LABEL, TIER_FEE, tierFor, isDocumentCategory, type Category } from '@/lib/fees';
 import { evaluateNewItem, itemText } from '@/lib/matching';
+import { consumeAi } from '@/lib/limits';
 
 /**
  * Snap & Seal intake. Members log what they found and choose the REVIA Point where they will drop it
@@ -28,8 +29,9 @@ export const POST = route(async (req: Request) => {
   if (foundAt > Date.now() + 5 * 60e3 || foundAt < Date.now() - 60 * 24 * 3600e3) throw new HttpError(400, 'The found date must be within the last 60 days.');
 
   const saved = await savePrivate(photo, 'photos');
-  let a: ItemAnalysis, model: string;
-  if (aiStatus().configured) {
+  let a: ItemAnalysis, model: string, canEmbed = false;
+  if (f.get('manual') !== '1' && aiStatus().configured) {
+    await consumeAi(u); canEmbed = true;
     a = await analyzeFoundItem({ buf: saved.buf, mime: saved.mime });
     const st = aiStatus(); model = st.configured ? `${st.provider}:${st.model}` : 'ai';
   } else if (f.get('manual') === '1') {
@@ -40,6 +42,7 @@ export const POST = route(async (req: Request) => {
     if (!doc && (m.sealed1.trim().length < 6 || m.sealed2.trim().length < 6)) throw new HttpError(400, 'Write two specific sealed details (marks only the owner would know).');
     a = { category: m.category, colour: m.colour || null, brand: m.brand || null, visible_marks: [], is_identity_or_bank_document: doc, description: m.description, sealed_details: doc ? [] : [m.sealed1.trim(), m.sealed2.trim()], confidence: 1 };
     model = 'manual-entry';
+    canEmbed = aiStatus().configured && await consumeAi(u, { soft: true });
   } else throw new HttpError(503, 'AI vision is not configured on this server. Add an API key, or fill the manual form.', 'AI_NOT_CONFIGURED');
 
   const isDoc = a.is_identity_or_bank_document || isDocumentCategory(a.category);
@@ -53,7 +56,7 @@ export const POST = route(async (req: Request) => {
     id, code, pointId: point.id, finderId: u.id, imagePath: saved.rel, imageMime: saved.mime, ...base, isDocument: isDoc,
     feeTier: tier, feeMad: TIER_FEE[tier], foundAt, aiModel: model,
     status: isDoc ? 'ROUTED_AUTHORITIES' : u.role === 'STAFF' ? 'CUSTODY' : 'AWAITING_DROPOFF',
-    embedding: await embed(itemText(base))
+    embedding: canEmbed ? await embed(itemText(base)) : null
   };
   await db.insert(schema.foundItems).values(item);
   for (const [i, t] of sealed.entries()) await db.insert(schema.sealedDetails).values({ itemId: id, idx: i, text: t, editedBy: u.role === 'STAFF' ? u.id : null });

@@ -27,6 +27,8 @@ export default function Lost() {
   const [fromH, setFromH] = useState(12), [toH, setToH] = useState(0);
   const [audio, setAudio] = useState<Blob | null>(null), [text, setText] = useState('');
   const [stolen, setStolen] = useState(false), [category, setCategory] = useState('');
+  const [manual, setManual] = useState(false), [colour, setColour] = useState(''), [brand, setBrand] = useState('');
+  const noAi = !ai.configured || manual;
   const [route, setRoute] = useState<{ geometry: [number, number][]; note: string } | null>(null);
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const home = ref?.cities.find(c => c.id === me?.homeCityId);
@@ -53,6 +55,7 @@ export default function Lost() {
   const submit = async () => {
     setErr('');
     if (!audio && !text.trim() && !category) return setErr('Describe what you lost: record a voice note or type a few words.');
+    if (noAi && !category) return setErr('Choose the category of the item (the AI is not available to detect it).');
     if (mode === 'MY_CITY' && !home && !pin) return setErr('Set your home city in Profile, or drop a pin on the map.');
     if (mode === 'OTHER_CITY' && !city && !pin) return setErr('Choose the city.');
     if (mode === 'TRIP' && (!origin || !dest)) return setErr('Choose where the trip started and ended.');
@@ -60,15 +63,17 @@ export default function Lost() {
     if (fromH < toH) return setErr('The start of the time window must be before the end.');
     setBusy(true);
     const fd = new FormData();
-    if (audio) fd.append('audio', new File([audio], `voice.${audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm'}`, { type: audio.type }));
+    if (audio && !noAi) fd.append('audio', new File([audio], `voice.${audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm'}`, { type: audio.type }));
     fd.append('text', text); fd.append('locationMode', mode); fd.append('isStolen', String(stolen));
     if (category) fd.append('category', category);
+    if (colour.trim()) fd.append('colour', colour.trim());
+    if (brand.trim()) fd.append('brand', brand.trim());
     if (mode === 'OTHER_CITY') fd.append('lostCityId', city);
     if (mode === 'TRIP') { fd.append('transport', transport); fd.append('origin', origin); fd.append('destination', dest); }
     if (pin) { fd.append('pinLat', String(pin.lat)); fd.append('pinLon', String(pin.lon)); fd.append('radiusKm', String(radius)); }
     fd.append('timeFrom', String(Date.now() - fromH * 3600e3)); fd.append('timeTo', String(Date.now() - toH * 3600e3));
     try { const r = await api('/api/reports', { body: fd }); toast('Report saved', `${r.code} · the agent is searching`); router.push(`/reports/${r.id}`); }
-    catch (e) { setErr((e as ApiError).message); setBusy(false); }
+    catch (e) { const x = e as ApiError; if (['AI_BUSY', 'AI_LIMIT', 'AI_NOT_CONFIGURED'].includes(x.code || '')) { setManual(true); setAudio(null); } setErr(x.message); setBusy(false); }
   };
   if (!me) return null;
 
@@ -77,12 +82,14 @@ export default function Lost() {
       <div className="col" style={{ gap: 18 }}>
         <div className="card col" style={{ gap: 12 }}>
           <div className="ct">What did you lose?</div>
-          {ai.configured ? <Recorder onChange={setAudio} /> : <div className="notice sand small">Voice notes need speech-to-text, which is not configured on this server. Type your description instead.</div>}
-          <div className="field"><label>{ai.configured ? 'Or type it (any language)' : 'Description'}</label><textarea className="inp" value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Nsit l-écouteurs bida dyal Apple f tran men Tanja l Knitra, fihom sticker…" /></div>
+          {!noAi ? <Recorder onChange={setAudio} /> : <div className="notice sand small">{ai.configured ? 'The AI is not available right now, so fill the details by hand. Matching still works on the category, colour, brand, place and time you give.' : 'Voice notes need speech-to-text, which is not configured on this server. Type your description and choose the category.'}</div>}
+          <div className="field"><label>{!noAi ? 'Or type it (any language)' : 'Description'}</label><textarea className="inp" value={text} onChange={e => setText(e.target.value)} placeholder="e.g. Nsit l-écouteurs bida dyal Apple f tran men Tanja l Knitra, fihom sticker…" /></div>
           <div className="grid g2">
-            <div className="field"><label>Category (optional, AI detects it)</label><select className="inp" value={category} onChange={e => setCategory(e.target.value)}><option value="">Let the agent decide</option>{ref?.categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
+            <div className="field"><label>{noAi ? 'Category (required)' : 'Category (optional, AI detects it)'}</label><select className="inp" value={category} onChange={e => setCategory(e.target.value)}><option value="">{noAi ? 'Choose…' : 'Let the agent decide'}</option>{ref?.categories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
             <label className="switch small" style={{ alignSelf: 'end', paddingBottom: 10 }}><input type="checkbox" checked={stolen} onChange={e => setStolen(e.target.checked)} />It was stolen, not lost</label>
           </div>
+          {noAi && <div className="grid g2"><div className="field"><label>Colour</label><input className="inp" value={colour} onChange={e => setColour(e.target.value)} placeholder="e.g. white" /></div><div className="field"><label>Brand</label><input className="inp" value={brand} onChange={e => setBrand(e.target.value)} placeholder="e.g. Apple" /></div></div>}
+          {ai.configured && <label className="switch small"><input type="checkbox" checked={manual} onChange={e => setManual(e.target.checked)} />Fill the details by hand (no AI)</label>}
           {stolen && <div className="notice red small"><div><div className="h">Stolen: report it to the police first</div>File a complaint at the nearest police station (or Gendarmerie outside cities). REVIA keeps searching, charges 0 MAD and flags the case for anti-fraud review.</div></div>}
         </div>
         <div className="card col" style={{ gap: 12 }}>

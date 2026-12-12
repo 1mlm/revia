@@ -5,7 +5,7 @@ import { route, json, HttpError } from '@/lib/http';
 
 const Body = z.object({
   batchId: z.string().min(4).max(80), evalName: z.string().min(2).max(120), model: z.string().max(80).default(''), commit: z.string().max(40).default(''),
-  runs: z.array(z.object({ run: z.number().int().min(1), passed: z.boolean(), detail: z.string().max(500).default('') })).min(1).max(20)
+  runs: z.array(z.object({ run: z.number().int().min(1), passed: z.boolean(), detail: z.string().max(1000).default('') })).min(1).max(20)
 });
 /** The eval workflow posts its 5 runs here. Protected by METRICS_TOKEN (a pipeline secret). */
 export const POST = route(async (req: Request) => {

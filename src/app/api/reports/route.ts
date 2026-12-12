@@ -9,6 +9,7 @@ import { runMatching, reportText } from '@/lib/matching';
 import { buildLocation, mergeFields, reportCode } from '@/lib/reports';
 import { reference } from '@/lib/geo';
 import { CATEGORY_LABEL, type Category } from '@/lib/fees';
+import { consumeAi } from '@/lib/limits';
 
 const num = z.preprocess(v => (v === '' || v == null ? undefined : Number(v)), z.number().finite().optional());
 const str = z.preprocess(v => (v === '' || v == null ? undefined : v), z.string().max(200).optional());
@@ -33,6 +34,7 @@ export const POST = route(async (req: Request) => {
   let audioSaved: Awaited<ReturnType<typeof savePrivate>> | null = null, transcript: string | null = null, lang: string | null = null;
   if (audio instanceof File && audio.size > 0) {
     if (!ai) throw new HttpError(503, 'Voice notes need speech-to-text, which is not configured on this server. Type your report instead.', 'AI_NOT_CONFIGURED');
+    await consumeAi(u);
     audioSaved = await savePrivate(audio, 'audio');
     const t = await transcribe({ buf: audioSaved.buf, mime: audioSaved.mime });
     transcript = t.text.trim(); lang = t.language || null;
@@ -40,8 +42,18 @@ export const POST = route(async (req: Request) => {
   const fullText = [transcript, b.text.trim()].filter(Boolean).join('\n');
   if (!fullText && !b.category) throw new HttpError(400, 'Describe what you lost, by voice or text.');
 
-  let x: LossExtraction | null = null;
-  if (fullText && ai) x = await extractLoss(fullText, `mode=${b.locationMode ?? 'not set'}; transport=${b.transport ?? 'not set'}; home city=${u.homeCityId ?? 'unknown'}`);
+  // AI is optional here: if it is busy, capped or failing, the report still saves from the form fields the person chose.
+  let x: LossExtraction | null = null, aiNote = '';
+  const useAi = !!fullText && ai && !!audioSaved ? true : !!fullText && ai && await consumeAi(u, { soft: true });
+  if (fullText && ai && !useAi) aiNote = 'Daily AI allowance used: free text was not analysed.';
+  if (useAi) {
+    try { x = await extractLoss(fullText, `mode=${b.locationMode ?? 'not set'}; transport=${b.transport ?? 'not set'}; home city=${u.homeCityId ?? 'unknown'}`); }
+    catch (e) {
+      if (!(e instanceof HttpError) || !['AI_BUSY', 'AI_FAILED'].includes(e.code || '')) throw e;
+      aiNote = e.code === 'AI_BUSY' ? 'AI busy (free-tier limit): free text was not analysed.' : 'AI failed: free text was not analysed.';
+    }
+  }
+  if (aiNote && !b.category) throw new HttpError(429, `${aiNote.split(':')[0]}. Choose the category yourself (and the colour if you can), then save again.`, 'AI_BUSY');
   const fields = mergeFields({ category: b.category, colour: b.colour, brand: b.brand }, x);
   const now = Date.now();
   const timeTo = Math.min(b.timeTo ?? now, now), timeFrom = Math.min(b.timeFrom ?? timeTo - 24 * 3600e3, timeTo);
@@ -59,12 +71,13 @@ export const POST = route(async (req: Request) => {
     id, code, ownerId: u.id, inputText: b.text.trim() || null, audioPath: audioSaved?.rel ?? null, audioMime: audioSaved?.mime ?? null,
     transcript, detectedLang: x?.language || lang, translationEn: x?.translation_en || null, translationFr: x?.translation_fr || null,
     ...fields, isStolen: b.isStolen, ...locRow, timeFrom, timeTo, status: 'ACTIVE',
-    embedding: await embed(reportText({ ...fields, translationEn: x?.translation_en || null, inputText: fullText }))
+    embedding: useAi && !aiNote ? await embed(reportText({ ...fields, translationEn: x?.translation_en || null, inputText: fullText })) : null
   };
   await db.insert(schema.lossReports).values(row);
   if (transcript) await db.insert(schema.agentLogs).values({ reportId: id, kind: 'INFO', title: `Voice note transcribed${row.detectedLang ? ` (${row.detectedLang})` : ''}`, detail: transcript.slice(0, 500) });
   if (routeNote) await db.insert(schema.agentLogs).values({ reportId: id, kind: 'INFO', title: 'Route built', detail: routeNote });
   if (fullText && !ai) await db.insert(schema.agentLogs).values({ reportId: id, kind: 'WARN', title: 'AI not configured: free text was not analysed', detail: 'Matching uses the form fields only.' });
+  if (aiNote) await db.insert(schema.agentLogs).values({ reportId: id, kind: 'WARN', title: aiNote, detail: 'Matching uses the form fields you chose.' });
   await runMatching(id, 'new report');
   return json({ id, code }, 201);
 });

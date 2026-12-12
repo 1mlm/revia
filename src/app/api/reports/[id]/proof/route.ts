@@ -5,6 +5,7 @@ import { route, json, HttpError } from '@/lib/http';
 import { requireUser } from '@/lib/auth';
 import { getReport, getItem } from '@/lib/access';
 import { gradeProof } from '@/lib/ai';
+import { consumeAi } from '@/lib/limits';
 import { runMatching } from '@/lib/matching';
 
 const MAX_PER_REPORT = 3, FLAG_AT = 3;
@@ -33,6 +34,7 @@ export const POST = route(async (req: Request, { params }: { params: Promise<{ i
   const sealed = (await db.select().from(schema.sealedDetails).where(eq(schema.sealedDetails.itemId, item.id)).orderBy(asc(schema.sealedDetails.idx))).map(s => s.text);
   if (sealed.length < 2) throw new HttpError(409, 'This item is waiting for the desk to complete its sealed details.');
 
+  await consumeAi(u); // a busy or capped AI returns 429 and the attempt is not counted
   const g = await gradeProof(sealed, answer);
   await db.insert(schema.proofAttempts).values({ reportId: r.id, itemId: item.id, claimantId: u.id, answer, passed: g.passed, matchedCount: g.matchedCount, feedback: g.feedback });
 

@@ -5,6 +5,7 @@ import { route, json, HttpError } from '@/lib/http';
 import { requireUser, mask, type User } from '@/lib/auth';
 import { getReport, getItem, isFinderSide } from '@/lib/access';
 import { moderate } from '@/lib/moderation';
+import { consumeAi } from '@/lib/limits';
 
 async function chatAccess(u: User, id: string) {
   const r = await getReport(id);
@@ -34,7 +35,7 @@ export const POST = route(async (req: Request, { params }: { params: Promise<{ i
   if (['RETURNED', 'CLOSED'].includes(r.status)) throw new HttpError(409, 'This chat is closed: the item was returned.');
   const { text } = z.object({ text: z.string().trim().min(1).max(1000) }).parse(await req.json());
   const sealed = (await db.select().from(schema.sealedDetails).where(eq(schema.sealedDetails.itemId, item.id))).map(s => s.text);
-  const mod = await moderate(text, sealed);
+  const mod = await moderate(text, sealed, await consumeAi(u, { soft: true }));
   // blocked messages are kept for audit and shown only to their sender, without the blocked content reaching the other side
   await db.insert(schema.messages).values({ reportId: r.id, senderId: u.id, side, text, blocked: !mod.allowed, reason: mod.allowed ? null : mod.reason });
   if (!mod.allowed) return json({ ok: false, blocked: true, reason: mod.reason, layer: mod.layer }, 422);
